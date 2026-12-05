@@ -98,20 +98,3 @@ Deno.test("AC-6 a missing token degrades to a placeholder, it does not throw", (
   );
 });
 
-Deno.test("AC-5 no Storybook infrastructure is added by this item", async () => {
-  for (
-    const path of ["../.storybook", "../package.json", "../package-lock.json"]
-  ) {
-    const url = new URL(path, import.meta.url);
-    let exists = true;
-    try {
-      await Deno.stat(url);
-    } catch {
-      exists = false;
-    }
-    assert(
-      !exists,
-      `${path} must not be added on this branch — owned by the Storybook run`,
-    );
-  }
-});

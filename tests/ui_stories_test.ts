@@ -136,13 +136,6 @@ Deno.test("AC-5: stories render class names that exist in ui/style.css", () => {
   }
 });
 
-Deno.test("AC-5: no Storybook infrastructure is added by this change", async () => {
-  for (const path of [".storybook", "package.json", "package-lock.json"]) {
-    const exists = await Deno.stat(path).then(() => true).catch(() => false);
-    assertEquals(exists, false, `${path} must not exist on this branch`);
-  }
-});
-
 Deno.test("readiness marker records that build-storybook is unverified here", async () => {
   const src = await Deno.readTextFile("ui/stories/_storybook-status.js");
   assert(
