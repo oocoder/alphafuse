@@ -179,7 +179,8 @@ function renderPortfolio() {
   renderPortfolioSummary(p, positions);
   // where the holdings come from: the simulated portfolio, or a paper one on live prices
   $("source-name").textContent = (state.badges || {}).market === "live" ? "Paper portfolio, live prices" : "Simulated portfolio";
-  $("source-count").textContent = `${positions.length} ${positions.length === 1 ? "holding" : "holdings"} and cash`;
+  $("source-count").textContent = positions.length === 0 ? "Cash only, no holdings yet."
+    : `${positions.map((x) => x.ticker).join(", ")}, plus cash.`;
   $("cash").textContent = money(p.cash);
   $("pf-total").textContent = money(positions.reduce((s, pos) => s + (pos.value || 0), 0) + (p.cash || 0));
   if (positions.length === 0) {
@@ -314,20 +315,26 @@ function renderPending() {
         <div class="signal-s">${escapeHtml(sig.publisher)}${sig.more > 0 ? ` and ${sig.more} more` : ""}</div>
       </div>`;
     return `<div class="pending-card" data-id="${a.id}" data-hash="${full}">
-      <div class="head"><span class="pid">${a.id}</span><span class="hash" title="${escapeHtml(full)}">${escapeHtml(short)}</span></div>
+      <div class="head"><span class="signal-outcome amber">Needs your approval</span>
+        <span class="head-ids"><span class="pid">${a.id}</span><span class="hash" title="${escapeHtml(full)}">${escapeHtml(short)}</span>
+          <span class="muted">portfolio v${a.portfolioVersion}</span></span></div>
       ${signal}
-      <div class="desc">Sell <b class="mono">${a.ticker}</b> and move it to <b class="mono">${a.target}</b>
-        <span class="muted">(portfolio v${a.portfolioVersion})</span></div>
-      <div class="notional">${money(a.notional)}</div>
+      <div class="desc proposal-title">Proposed change: sell ${money(a.notional)} of <b class="mono">${a.ticker}</b> and move it to <b class="mono">${a.target}</b></div>
       ${pendingEffectHtml(a)}
+      <div class="proposal-figs">
+        ${renderAllocation(a, false)}
+        ${sizeFigureHtml(a)}
+      </div>
       ${renderReason(a.rationale)}
-      <div class="pending-what"><b>Approve</b> places the sell order and buys ${escapeHtml(a.target)} with the proceeds.
-        <b>Reject</b> closes the proposal and changes nothing.</div>
-      <div class="pending-actions">
-        <button class="btn approve" data-action="approve"
-          aria-label="approve ${escapeHtml(a.id)} — ${escapeHtml(money(a.notional))}">Approve</button>
-        <button class="btn reject" data-action="reject"
-          aria-label="reject ${escapeHtml(a.id)} — ${escapeHtml(money(a.notional))}">Reject</button>
+      <div class="proposal-foot">
+        <div class="pending-what"><b>Approve</b> places the sell order and buys ${escapeHtml(a.target)} with the proceeds.
+          <b>Reject</b> closes the proposal and changes nothing.</div>
+        <div class="pending-actions">
+          <button class="btn approve" data-action="approve"
+            aria-label="approve ${escapeHtml(a.id)} — ${escapeHtml(money(a.notional))}">Approve</button>
+          <button class="btn reject" data-action="reject"
+            aria-label="reject ${escapeHtml(a.id)} — ${escapeHtml(money(a.notional))}">Reject</button>
+        </div>
       </div>
       <div class="pending-note">Your approval covers this exact proposal. If anything changes, it's void.
         Proposal <span class="mono" title="${escapeHtml(full)}">${escapeHtml(short)}</span></div>
@@ -341,6 +348,21 @@ function renderPending() {
     });
   }
   if (decisionBusy) disablePendingButtons();
+}
+
+/* How the size was set, beside the holdings chart on the proposal. Shown only
+   when the sizing on hand belongs to this proposal (same holding, same value). */
+function sizeFigureHtml(a) {
+  const c = state.candidate, sizing = state.gateTrace && state.gateTrace.sizing;
+  if (!c || !sizing || c.ticker !== a.ticker || Math.abs((c.notional || 0) - a.notional) > 0.01) return "";
+  const sev = Math.round((sizing.severity || 0) * 100);
+  return `<figure class="alloc size-fig">
+    <figcaption>How the size was set</figcaption>
+    <div class="size-line"><span>Severity of the news</span><b>${sev}% of max</b></div>
+    <div class="sev-bar" role="img" aria-label="severity ${sev}% of the maximum"><div class="sev-fill" style="width:${sev}%"></div></div>
+    <div class="sev-scale" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div>
+    <div class="sev-note">Code sells ${((c.trimPercent || 0) * 100).toFixed(1)}% of the holding: the size comes from how severe the news is and how concentrated the holding is, capped at 15%. The AI's own numbers are logged, never used.</div>
+  </figure>`;
 }
 
 /* What approving would do to the holding, in one line, before the click. */
@@ -415,6 +437,28 @@ function enablePendingButtons() {
 
 const CODE_TONE = (code) => TERMINAL_TONE[code] || "dim";
 
+/* The log in plain words. The event kind stays under each line, and the kind
+   filters above still work on the kinds themselves. */
+const AUDIT_PLAIN = {
+  "portfolio.seeded": "Portfolio loaded",
+  "run.started": "Run started",
+  "signals.collected": "News and prices collected",
+  "proposal.received": "The AI's proposal received",
+  "gate.l1": "Check 1: sources",
+  "materiality": "News judged for significance",
+  "sizing": "Size calculated by code",
+  "gate.l2": "Check 2: rules",
+  "gate.l3": "Check 3: sign-off",
+  "approval.created": "Approval requested",
+  "revalidation": "Rechecked before trading",
+  "decision.authorized": "Decision authorized",
+  "fill.appended": "Trade recorded",
+  "approval.approved": "Approved by you",
+  "approval.rejected": "Rejected by you",
+  "approval.expired": "Approval expired",
+  "run.finished": "Run finished",
+};
+
 /* The tail is filtered in memory over the snapshot already held — no round trip. */
 function renderAudit(events) {
   renderAuditChips(events);
@@ -436,7 +480,7 @@ function renderAudit(events) {
     lastCid = cid;
     return `${head}<div class="audit-row" title="${escapeHtml(String(e.ts || ""))}">
       <span class="seq mono">${escapeHtml(String(e.seq))}</span>
-      <span class="kind">${escapeHtml(e.kind)}</span>
+      <span class="kind"><span class="kind-plain">${escapeHtml(AUDIT_PLAIN[e.kind] || e.kind)}</span><span class="kind-id">${escapeHtml(e.kind)}</span></span>
       <span class="cid" title="${escapeHtml(cid)}">${escapeHtml(middleTruncate(cid))}</span>
       <button class="copy-btn" type="button" data-copy="${escapeHtml(cid)}"
         aria-label="copy full correlation id ${escapeHtml(cid)}" title="${escapeHtml(cid)}">copy</button>
@@ -683,7 +727,23 @@ function limitUsed(rule, candidate) {
     const cap = m ? Number(m[1].replace(/,/g, "")) : 0;
     return cap > 0 ? candidate.notional / cap : null;
   }
+  if (rule.id === "position_coverage" && typeof candidate.sellQty === "number") {
+    // only while the trade is still waiting: afterwards the holding on screen is already smaller
+    const pos = ((state.portfolio && state.portfolio.positions) || []).find((p) => p.ticker === candidate.ticker);
+    const waiting = (state.pending || []).some((p) => p.ticker === candidate.ticker);
+    return pos && waiting && pos.qty > 0 ? candidate.sellQty / pos.qty : null;
+  }
   return null;
+}
+
+/* What this trade puts against a rule, where the candidate has a figure for it. */
+function ruleTrade(rule, candidate) {
+  if (!candidate) return "—";
+  if (rule.id === "trim_percent_max_15" && typeof candidate.trimPercent === "number") return pct1(candidate.trimPercent);
+  if (rule.id === "max_notional_25000" && typeof candidate.notional === "number") return money(candidate.notional);
+  if (rule.id === "position_coverage" && typeof candidate.sellQty === "number") return candidate.sellQty + " shares";
+  if (rule.id === "target_whitelist" && candidate.target) return escapeHtml(candidate.target);
+  return "—";
 }
 
 function ruleUseHtml(rule, candidate) {
@@ -695,13 +755,25 @@ function ruleUseHtml(rule, candidate) {
 
 function renderChecklist(L2, candidate) {
   if (!L2 || L2.status === "not_reached") return;
+  const rows = [...(L2.rules || [])].sort((x, y) => Number(x.passed) - Number(y.passed)).map((r) => {
+    const obs = String(r.observed === undefined ? "" : r.observed);
+    // the rule's own wording stays visible when it says more than passed or failed
+    const more = /^(passed|failed)?$/i.test(obs.trim()) ? "" : `<span class="obs">${escapeHtml(obs)}</span>`;
+    return `<div class="rules-row ${r.passed ? "pass" : "fail"}" role="row">
+        <span class="rule-main" role="cell"><span class="rname">${escapeHtml(ruleName(r.id))}</span><span class="rid">${r.id}</span></span>
+        <span class="lim" role="cell">${r.limit}</span>
+        <span class="rule-trade" role="cell">${ruleTrade(r, candidate)}</span>
+        <span role="cell">${ruleUseHtml(r, candidate)}</span>
+        <span class="rule-result" role="cell"><span class="signal-outcome ${r.passed ? "green" : "red"}">${r.passed ? "Passed" : "Failed"}</span>${more}</span>
+      </div>`;
+  }).join("");
   $("stage").insertAdjacentHTML("beforeend", `<div class="card">
     <h3>L2 · Rules: all of them run every time, even after one fails</h3>
-    <div class="rules">${[...(L2.rules || [])].sort((x, y) => Number(x.passed) - Number(y.passed)).map((r) => `
-      <div class="rule ${r.passed ? "pass" : "fail"}">
-        <span class="dot"></span><span class="rule-main"><span class="rname">${escapeHtml(ruleName(r.id))}</span><span class="rid">${r.id}</span></span>
-        <span class="obs">${r.observed}</span><span class="lim">${r.limit}</span>${ruleUseHtml(r, candidate)}
-      </div>`).join("")}</div>
+    <div class="rules-table" role="table" aria-label="Rules">
+      <div class="rules-row rules-head" role="row"><span role="columnheader">Rule</span><span role="columnheader">Limit</span>
+        <span role="columnheader">This trade</span><span role="columnheader">Share of limit used</span><span role="columnheader">Result</span></div>
+      ${rows}
+    </div>
   </div>`);
 }
 
@@ -722,7 +794,6 @@ function renderRouting(L3, candidate) {
     $("stage").insertAdjacentHTML("beforeend", `<div class="card approval-card">
       <h3>L3 · Sign-off: a person must approve, because ${money(L3.notional)} is at or above the ${money(L3.threshold)} limit</h3>
       ${renderCandidate(candidate)}
-      ${renderAllocation(candidate, false)}
       <div class="hash" style="margin-top:8px">approval ${appr.id} is tied to proposal ${String(appr.candidateHash || "").slice(0, 16)}…</div>
       ${renderReason(candidate && candidate.rationale)}
     </div>`);
