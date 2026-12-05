@@ -34,16 +34,20 @@
   <section class="col left">
     <div class="panel fuse-panel">
       <h2>FUSE</h2>
-      <div class="fuse-stage">
-        <div id="fuse-light" class="fuse-light green"></div>
+      <div class="fuse-stage" role="status" aria-live="polite">
+        <div id="fuse-light" class="fuse-light green" aria-hidden="true"></div>
         <div class="fuse-copy">
           <div id="fuse-label" class="fuse-label">GREEN</div>
           <div id="fuse-sub" class="fuse-sub">all gates idle — no open proposal</div>
         </div>
       </div>
     </div>
-    <div class="panel">
+    <div class="panel" id="pf-panel" aria-busy="true">
       <h2>Portfolio <span class="muted" id="pf-version"></span></h2>
+      <div id="pf-loading" class="pf-loading">
+        <span class="sr-only">loading portfolio…</span>
+        <span class="skel-row"></span><span class="skel-row"></span><span class="skel-row"></span>
+      </div>
       <table class="positions">
         <thead><tr><th>ticker</th><th>qty</th><th>last</th><th>day</th><th>weight</th></tr></thead>
         <tbody id="positions"></tbody>
@@ -52,7 +56,7 @@
     </div>
     <div class="panel">
       <h2>Fills</h2>
-      <div id="fills" class="fills mono muted">no trade fills yet</div>
+      <div id="fills" class="fills mono"><div class="empty-state">no trade fills yet</div></div>
     </div>
   </section>
 
@@ -77,11 +81,13 @@
   <section class="col right">
     <div class="panel">
       <h2>Pending approvals</h2>
-      <div id="pending" class="pending"><div class="muted">none</div></div>
+      <div id="pending" class="pending">
+        <div class="empty-state">no pending approvals — nothing is waiting on a human</div>
+      </div>
     </div>
     <div class="panel">
       <h2>Audit tail <span class="muted">append-only · hash-chained</span></h2>
-      <div id="audit-filter" class="audit-filter hidden"></div>
+      <div id="audit-chips" class="audit-chips hidden" role="group" aria-label="filter audit events by kind"></div>
       <div id="audit" class="audit mono"></div>
     </div>
   </section>
