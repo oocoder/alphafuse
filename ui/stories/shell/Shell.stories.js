@@ -31,7 +31,7 @@ const badgesHtml = (badges = BADGES) =>
     `<span class="badge ${cls}">${svc} <b>${prov}</b></span>`
   ).join("");
 
-const topbar = ({ fuse = "green", banner = "", bannerTone = "" } = {}) => `
+const topbar = ({ fuse = "green", banner = "", bannerTone = "", sim = false } = {}) => `
 <div style="--fuse: var(--fuse-${fuse})">
   <header id="topbar">
     <div class="brand">
@@ -42,6 +42,14 @@ const topbar = ({ fuse = "green", banner = "", bannerTone = "" } = {}) => `
       </div>
     </div>
     <div class="header-right">
+      <div class="header-tools">
+        <span class="sim-flag">Simulated data</span>
+        <button class="sim-toggle" type="button" role="switch" aria-checked="${sim ? "true" : "false"}">
+          <span>Simulation controls</span>
+          <span class="sim-track" aria-hidden="true"><span class="sim-knob"></span></span>
+          <span class="sim-word">${sim ? "On" : "Off"}</span>
+        </button>
+      </div>
       <div class="badges" title="service provenance for the last run">${badgesHtml()}</div>
       <div class="banner ${bannerTone} ${
   banner ? "" : "hidden"
@@ -52,20 +60,20 @@ const topbar = ({ fuse = "green", banner = "", bannerTone = "" } = {}) => `
 
 const demobar = ({ disabled = false } = {}) => `
 <nav id="demobar">
-  <span class="demobar-label">DEMO</span>
+  <span class="demobar-label">Send a signal</span>
   <div class="demo-buttons">
     <button class="btn hot" ${
   disabled ? "disabled" : ""
-}>1 · Verified Market Shock</button>
+}>1 · Real news, two sources</button>
     <button class="btn hot" ${
   disabled ? "disabled" : ""
-}>2 · Unverified Rumor</button>
-    <button class="btn hot" ${disabled ? "disabled" : ""}>3 · Quiet Day</button>
+}>2 · Rumor, no source</button>
+    <button class="btn hot" ${disabled ? "disabled" : ""}>3 · Nothing happened</button>
   </div>
   <button class="btn ghost" title="hotkey R" ${
   disabled ? "disabled" : ""
 }>Start over</button>
-  <span class="hint">hotkeys: <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> · reset <kbd>R</kbd></span>
+  <span class="hint">keys: <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> · start over <kbd>R</kbd></span>
 </nav>`;
 
 export const TopBar = {
@@ -102,4 +110,25 @@ export const ShellAmberWithBanner = {
       banner: "TWIN LANE — market data served by the offline twin",
       bannerTone: "warn",
     }) + demobar({}),
+};
+
+/* The simulation controls layer: the switch in the header shows or hides one bar
+ * that holds the signal buttons, start over and the stress tests. */
+const simControls = () => `
+<section class="sim-controls" aria-label="Simulation controls">
+  <div class="sim-head">
+    <span class="sim-tag">Simulation controls</span>
+    <span class="sim-note">For demos. Hide this bar and the app keeps showing the same simulated news, prices and results.</span>
+  </div>
+  ${demobar({})}
+</section>`;
+
+export const SimControlsHidden = {
+  name: "Simulation controls (hidden)",
+  render: () => topbar({ sim: false }),
+};
+
+export const SimControlsShown = {
+  name: "Simulation controls (shown)",
+  render: () => topbar({ sim: true }) + simControls(),
 };
