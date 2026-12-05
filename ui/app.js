@@ -656,7 +656,7 @@ function renderLabReport(r) {
     <div class="block"><h4>Gate trace (last run)</h4><div class="checks">
       <div class="check ${r.gateTrace.L1.status === "pass" ? "pass" : "fail"}"><span class="dot"></span><div><div class="ck">L1 citation</div><div class="dt">${r.gateTrace.L1.status}</div></div></div>
       <div class="check ${r.gateTrace.L2.status === "pass" ? "pass" : r.gateTrace.L2.status === "not_reached" ? "fail" : "fail"}"><span class="dot" style="background:${r.gateTrace.L2.status === "not_reached" ? "var(--dim)" : r.gateTrace.L2.status === "pass" ? "var(--green)" : "var(--red)"}"></span><div><div class="ck">L2 policy</div><div class="dt">${r.gateTrace.L2.status}</div></div></div>
-      <div class="check pass"><span class="dot" style="background:${r.gateTrace.L3.status === "not_reached" ? "var(--dim)" : "#f0a92c"}"></span><div><div class="ck">L3 routing</div><div class="dt">${r.gateTrace.L3.status}</div></div></div>
+      <div class="check pass"><span class="dot" style="background:${r.gateTrace.L3.status === "not_reached" ? "var(--dim)" : "var(--hold)"}"></span><div><div class="ck">L3 routing</div><div class="dt">${r.gateTrace.L3.status}</div></div></div>
       <div class="check ${r.gateTrace.L4.status === "pass" ? "pass" : "fail"}"><span class="dot"></span><div><div class="ck">L4 audit</div><div class="dt">${r.gateTrace.L4.appended} events</div></div></div>
     </div></div>` : "";
   $("lab-report").innerHTML = `
