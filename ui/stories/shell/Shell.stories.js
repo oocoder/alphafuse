@@ -5,9 +5,15 @@
 export default {
   title: "Shell/App shell",
   argTypes: {
-    fuse: { control: { type: "inline-radio" }, options: ["green", "amber", "red"] },
+    fuse: {
+      control: { type: "inline-radio" },
+      options: ["green", "amber", "red"],
+    },
     banner: { control: "text" },
-    bannerTone: { control: { type: "inline-radio" }, options: ["", "warn", "ok"] },
+    bannerTone: {
+      control: { type: "inline-radio" },
+      options: ["", "warn", "ok"],
+    },
   },
   parameters: { layout: "fullscreen" },
 };
@@ -20,8 +26,10 @@ const BADGES = [
   ["MEMORY", "TWIN", "twin"],
 ];
 
-export const badgesHtml = (badges = BADGES) =>
-  badges.map(([svc, prov, cls]) => `<span class="badge ${cls}">${svc} <b>${prov}</b></span>`).join("");
+const badgesHtml = (badges = BADGES) =>
+  badges.map(([svc, prov, cls]) =>
+    `<span class="badge ${cls}">${svc} <b>${prov}</b></span>`
+  ).join("");
 
 const topbar = ({ fuse = "green", banner = "", bannerTone = "" } = {}) => `
 <div style="--fuse: var(--fuse-${fuse})">
@@ -35,7 +43,9 @@ const topbar = ({ fuse = "green", banner = "", bannerTone = "" } = {}) => `
     </div>
     <div class="header-right">
       <div class="badges" title="service provenance for the last run">${badgesHtml()}</div>
-      <div class="banner ${bannerTone} ${banner ? "" : "hidden"}">${banner}</div>
+      <div class="banner ${bannerTone} ${
+  banner ? "" : "hidden"
+}">${banner}</div>
     </div>
   </header>
 </div>`;
@@ -44,22 +54,33 @@ const demobar = ({ disabled = false } = {}) => `
 <nav id="demobar">
   <span class="demobar-label">DEMO</span>
   <div class="demo-buttons">
-    <button class="btn hot" ${disabled ? "disabled" : ""}>1 · Verified Market Shock</button>
-    <button class="btn hot" ${disabled ? "disabled" : ""}>2 · Unverified Rumor</button>
+    <button class="btn hot" ${
+  disabled ? "disabled" : ""
+}>1 · Verified Market Shock</button>
+    <button class="btn hot" ${
+  disabled ? "disabled" : ""
+}>2 · Unverified Rumor</button>
     <button class="btn hot" ${disabled ? "disabled" : ""}>3 · Quiet Day</button>
   </div>
-  <button class="btn ghost" title="hotkey R" ${disabled ? "disabled" : ""}>RESET</button>
+  <button class="btn ghost" title="hotkey R" ${
+  disabled ? "disabled" : ""
+}>RESET</button>
   <span class="hint">hotkeys: <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> · reset <kbd>R</kbd></span>
 </nav>`;
 
-export const TopBar = { render: (args) => topbar(args), args: { fuse: "green", banner: "", bannerTone: "" } };
+export const TopBar = {
+  render: (args) => topbar(args),
+  args: { fuse: "green", banner: "", bannerTone: "" },
+};
 
 export const ServiceBadges = {
-  render: () => `<div style="padding:16px"><div class="badges">${badgesHtml()}</div></div>`,
+  render: () =>
+    `<div style="padding:16px"><div class="badges">${badgesHtml()}</div></div>`,
 };
 
 export const BannerTones = {
-  render: () => `<div style="padding:16px;display:flex;flex-direction:column;gap:8px;align-items:flex-start">
+  render: () =>
+    `<div style="padding:16px;display:flex;flex-direction:column;gap:8px;align-items:flex-start">
     <div class="banner">DEGRADED LANE — audit store running in-memory, not the live ledger</div>
     <div class="banner warn">TWIN LANE — market data served by the offline twin</div>
     <div class="banner ok">LIVE LANE — every adapter reporting healthy</div>
@@ -68,9 +89,17 @@ export const BannerTones = {
 
 export const DemoBar = { render: () => demobar({}) };
 
-export const DemoBarRunning = { name: "Demo bar (run in flight)", render: () => demobar({ disabled: true }) };
+export const DemoBarRunning = {
+  name: "Demo bar (run in flight)",
+  render: () => demobar({ disabled: true }),
+};
 
 export const ShellAmberWithBanner = {
   name: "Shell (amber fuse + warn banner)",
-  render: () => topbar({ fuse: "amber", banner: "TWIN LANE — market data served by the offline twin", bannerTone: "warn" }) + demobar({}),
+  render: () =>
+    topbar({
+      fuse: "amber",
+      banner: "TWIN LANE — market data served by the offline twin",
+      bannerTone: "warn",
+    }) + demobar({}),
 };
