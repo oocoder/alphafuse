@@ -1,0 +1,4 @@
+import type { LlmPort, LlmRequest, LlmReply, PortResult } from "../services/ports.ts";
+import type { Scenario } from "../lab/scenario.ts";
+import { canonicalJson, sha256 } from "../core/canonical.ts";
+export function makeLlmTwin(s:Scenario):LlmPort { let turn=0; return Object.freeze({provenance:"twin",label:"llm: twin",async complete(req:LlmRequest):Promise<PortResult<LlmReply>> { const current=turn++; const entry=s.llmScript?.find(x=>x.turn===current); if(!entry)return {ok:false,error:{service:"llm",kind:"script_exhausted",detail:"script exhausted"}}; if(entry.requestDigest && entry.requestDigest!==await sha256(canonicalJson(req.messages)))return {ok:false,error:{service:"llm",kind:"script_mismatch",detail:"request digest mismatch"}}; return {ok:true,value:{text:entry.rawText!==undefined?entry.rawText:canonicalJson(entry.reply),model:"twin",finish:"stop"}}; }}); }

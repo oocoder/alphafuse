@@ -1,0 +1,4 @@
+import type { MemoryPort, RecallRequest, Lesson, AmbientNote, PortResult } from "../services/ports.ts";
+import type { Scenario } from "../lab/scenario.ts";
+import { mentions } from "../core/canonical.ts";
+export function makeMemoryTwin(s:Scenario):MemoryPort { const written:Lesson[]=[]; return Object.freeze({provenance:"twin",label:"memory: twin",async recall(req:RecallRequest):Promise<PortResult<readonly AmbientNote[]>>{return {ok:true,value:Object.freeze((s.memory??[]).filter(n=>req.tickers.some(t=>n.tickers.includes(t)||mentions(n.text,t))).slice(0,Math.max(0,req.limit)).map(n=>Object.freeze({kind:"ambient" as const,text:n.text,tickers:Object.freeze([...n.tickers])})))}} ,async remember(lesson:Lesson):Promise<PortResult<void>>{written.push(structuredClone(lesson));return {ok:true,value:undefined};},get written(){return Object.freeze([...written]);}} as MemoryPort & {written:readonly Lesson[]}); }
