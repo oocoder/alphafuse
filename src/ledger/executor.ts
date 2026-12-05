@@ -1,4 +1,4 @@
-import { type AuthorizedDecision, isAuthorizedDecision } from "./types.ts";
+import { type AuthorizedDecision, isAuthorizedDecision } from "../store/types.ts";
 import {
   type AuditCell,
   AuditLog,

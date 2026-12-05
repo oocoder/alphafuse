@@ -1,8 +1,8 @@
 // Temporary authorization seam for reconciliation with the types/fuse worktree.
 // Keep the symbol and registry private. Integration should relocate the guarded
 // constructor to fuse/authorize.ts, preserving the runtime provenance check.
-import { freezeJson } from "./store/audit.ts";
-import { type FillLeg, validateLegs } from "./store/fills.ts";
+import { freezeJson } from "./audit.ts";
+import { type FillLeg, validateLegs } from "./fills.ts";
 
 const authorizedBrand: unique symbol = Symbol("AuthorizedDecision");
 const authorizedInstances = new WeakSet<object>();

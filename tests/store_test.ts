@@ -25,7 +25,7 @@ import {
   authorizeDecision,
   type DecisionInput,
   isAuthorizedDecision,
-} from "../src/types.ts";
+} from "../src/store/types.ts";
 
 function assert(value: unknown, message = "Assertion failed"): asserts value {
   if (!value) throw new Error(message);
