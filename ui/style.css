@@ -321,7 +321,7 @@ kbd {
   padding: 14px 6px; text-align: center; color: var(--dim); font-size: var(--fs-meta);
   line-height: 1.5; text-wrap: balance;
 }
-.positions .empty-state { padding: 16px 6px 6px; }
+.positions .empty-state { padding: var(--space-7) var(--space-2) var(--space-2); }
 #pf-panel[aria-busy="true"] .positions,
 #pf-panel[aria-busy="true"] .cashline { display: none; }
 .pf-loading { display: flex; flex-direction: column; gap: 9px; padding: 6px 0 2px; }
