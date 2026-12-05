@@ -117,6 +117,11 @@ function renderBadges() {
   $("badges").innerHTML = Object.entries(state.badges || {}).map(([svc, prov]) =>
     `<span class="badge ${prov}">${names[svc] || svc.toUpperCase()} <b>${String(prov).toUpperCase()}</b></span>`
   ).join("");
+  // one plain word for where the data comes from; the per-service badges stay beside it
+  const provs = Object.values(state.badges || {});
+  const live = provs.filter((p) => p === "live").length;
+  $("sim-flag").textContent = live === 0 ? "Simulated data"
+    : live === provs.length ? "Live data" : "Part live, part simulated";
   const banner = $("banner");
   if (state.banner) { banner.textContent = state.banner; banner.classList.remove("hidden"); }
   else banner.classList.add("hidden");
@@ -308,11 +313,19 @@ function labelChip(chip) {
   chip.setAttribute("aria-label", `${level} ${GATE_NAME[level] || level}: ${state}`);
 }
 
+/* The idle stage says how a signal gets here. With the simulation controls
+   hidden there is nothing on the page to press, so it offers to show them. */
+function stageEmptyHtml() {
+  return simControlsOn()
+    ? `<div class="stage-empty" data-idle="1">Send a signal. You'll watch an AI propose a trade and four code checks decide what happens to it.</div>`
+    : `<div class="stage-empty" data-idle="1">No signal has arrived yet. When one does, the AI's proposal appears here with the four code checks that decide what happens to it.
+        <button class="btn" type="button" data-show-sim="1">Show simulation controls</button></div>`;
+}
+
 function resetStage() {
   $("terminal").classList.add("hidden");
   $("terminal").classList.remove("fault");
-  $("stage").innerHTML =
-    '<div class="stage-empty">Send a signal. You\'ll watch an AI propose a trade and four code checks decide what happens to it.</div>';
+  $("stage").innerHTML = stageEmptyHtml();
   for (const chip of ["L1", "L2", "L3", "L4"]) {
     $(`chip-${chip}`).className = "chip";
     $(`chip-${chip}`).querySelector("span").textContent = GATE_NAME[chip];
@@ -656,6 +669,39 @@ async function resetSession() {
   toast("Started over. Clean portfolio, clean log.");
 }
 
+/* ---------------- simulation controls layer ----------------
+   One bar holds everything that drives the demo: the signal buttons, start over
+   and the stress tests. It can be shown or hidden; hiding it changes nothing
+   else on the page, and the hotkeys keep working either way. The choice lasts
+   for the browser session; ?sim=1 or ?sim=0 on the URL overrides it. */
+
+const SIM_KEY = "alphafuse.simControls";
+
+function simControlsOn() {
+  return !$("sim-controls").classList.contains("hidden");
+}
+
+function setSimControls(on, remember) {
+  $("sim-controls").classList.toggle("hidden", !on);
+  $("sim-toggle").setAttribute("aria-checked", String(on));
+  $("sim-toggle-word").textContent = on ? "On" : "Off";
+  if (remember) {
+    try { sessionStorage.setItem(SIM_KEY, on ? "1" : "0"); } catch { /* storage unavailable */ }
+  }
+  // keep the idle stage's hint in step with what is on the page
+  if ($("stage").querySelector(".stage-empty[data-idle]")) $("stage").innerHTML = stageEmptyHtml();
+}
+
+function initSimControls() {
+  let on = false;
+  const q = new URLSearchParams(location.search).get("sim");
+  if (q === "1" || q === "0") on = q === "1";
+  else {
+    try { on = sessionStorage.getItem(SIM_KEY) === "1"; } catch { /* storage unavailable */ }
+  }
+  setSimControls(on, false);
+}
+
 /* ---------------- demo buttons + hotkeys ---------------- */
 
 let demoScenarios = [];
@@ -760,11 +806,14 @@ function renderLabReport(r) {
 /* ---------------- boot ---------------- */
 
 $("btn-reset").addEventListener("click", resetSession);
+$("sim-toggle").addEventListener("click", () => setSimControls(!simControlsOn(), true));
+initSimControls();
 
 /* Reason blocks are re-rendered constantly; one delegated listener covers all. */
 document.addEventListener("click", (e) => {
   const btn = e.target.closest && e.target.closest(".reason-toggle");
   if (btn) toggleReason(btn);
+  if (e.target.closest && e.target.closest("[data-show-sim]")) setSimControls(true, true);
 });
 
 window.addEventListener("keydown", (e) => {

@@ -202,6 +202,39 @@ b { font-weight: 650; }
 /* ================================================================
    buttons + demo bar
    ================================================================ */
+/* ---- simulation controls layer: the demo's levers, in one bar that can hide ---- */
+.header-tools { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-5); }
+.sim-flag {
+  font-size: var(--fs-micro); color: var(--waiting-fg); background: var(--waiting-bg);
+  border: 1px solid var(--waiting-line); border-radius: var(--radius-pill);
+  padding: 2px var(--space-4); white-space: nowrap;
+}
+.sim-toggle {
+  display: inline-flex; align-items: center; gap: var(--space-3);
+  font: inherit; font-size: var(--fs-ui); color: var(--text);
+  background: transparent; border: 0; border-radius: var(--radius-xs);
+  padding: var(--space-2) var(--space-1); cursor: pointer;
+}
+.sim-toggle:hover { color: var(--text-hi); }
+.sim-track {
+  display: inline-flex; align-items: center; width: 36px; height: 20px; padding: 2px;
+  border-radius: var(--radius-pill); background: var(--line-2); transition: background var(--motion);
+}
+.sim-knob { width: 16px; height: 16px; border-radius: 50%; background: var(--text-hi); transition: transform var(--motion); }
+.sim-toggle[aria-checked="true"] .sim-track { background: var(--accent); }
+.sim-toggle[aria-checked="true"] .sim-knob { transform: translateX(16px); }
+.sim-word { min-width: 2.2em; font-weight: 600; text-align: left; }
+.sim-controls { background: var(--waiting-bg); border-bottom: 1px dashed var(--waiting-line); }
+.sim-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); padding: var(--space-4) var(--space-8) 0; }
+.sim-tag {
+  font-size: var(--fs-micro); font-weight: 650; color: var(--bg); background: var(--accent);
+  border-radius: var(--radius-pill); padding: 2px var(--space-4);
+}
+.sim-note { font-size: var(--fs-meta); color: var(--text); }
+.sim-controls #demobar { background: transparent; border-block: 0; }
+.sim-controls .crashlab-wrap { padding-top: 0; }
+.stage-empty .btn { display: block; margin: var(--space-5) auto 0; }
+
 #demobar {
   display: flex; align-items: center; gap: var(--space-5);
   padding: var(--space-3) var(--space-8); border-block: var(--border-hairline); background: var(--panel-2);
