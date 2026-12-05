@@ -304,10 +304,22 @@ export class DemoState {
       ? "red"
       : "green";
 
-    // Market weights from the last collected quotes; cost-basis fallback.
+    // Market weights from the last collected quotes; before the first run,
+    // seed the table from the base scenario's own fixture quotes so the
+    // opening portfolio view is fully priced (display-only; runs always
+    // collect their own quotes).
     const quotes = signalEvent
       ? (signalEvent.payload as { quotes: { ticker: string; last: number; dayReturn: number }[] }).quotes
-      : [];
+      : Object.entries(this.byId.get(this.baseScenarioId)?.quotes ?? {}).map(
+        ([ticker, series]) => {
+          const point = series.at(-1)!;
+          return {
+            ticker,
+            last: point.last,
+            dayReturn: (point.last - point.prevClose) / point.prevClose,
+          };
+        },
+      );
     const quoteFor = (t: string) => quotes.find((q) => q.ticker === t) ?? null;
     const valued = projection.positions.map((p) => {
       const q = quoteFor(p.ticker);
