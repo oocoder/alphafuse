@@ -24,7 +24,10 @@ import { FEED_MAX_ITEMS, type FeedItem, type FeedPort } from "./ports.ts";
 /** Ask the search lane for more than the cap: attribution and dedupe shrink it. */
 const SEARCH_MAX_RESULTS = 100;
 
-function attributedTickers(hit: SearchHit, tickers: readonly string[]): string[] {
+function attributedTickers(
+  hit: SearchHit,
+  tickers: readonly string[],
+): string[] {
   const haystack = [hit.title, ...hit.snippets].join("\n");
   return tickers.filter((t) => mentions(haystack, t));
 }
@@ -63,7 +66,14 @@ export function makeSearchBackedFeed(search: SearchPort): FeedPort {
           asOf,
         });
       } catch {
-        return { ok: false, error: { service: "search", kind: "transport", detail: "feed lane threw" } };
+        return {
+          ok: false,
+          error: {
+            service: "search",
+            kind: "transport",
+            detail: "feed lane threw",
+          },
+        };
       }
       if (!result.ok) return result;
 
@@ -96,7 +106,10 @@ export function makeSearchBackedFeed(search: SearchPort): FeedPort {
           },
         );
       }
-      return { ok: true, value: Object.freeze([...byUrl.values()].slice(0, FEED_MAX_ITEMS)) };
+      return {
+        ok: true,
+        value: Object.freeze([...byUrl.values()].slice(0, FEED_MAX_ITEMS)),
+      };
     },
   });
 }

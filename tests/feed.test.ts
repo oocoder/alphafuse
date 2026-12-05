@@ -30,7 +30,9 @@ function hit(partial: Partial<SearchHit> & { id: string }): SearchHit {
     title: partial.title ?? "untitled",
     snippets: partial.snippets ?? [],
     publisher: partial.publisher ?? "Example Wire",
-    publishedAt: "publishedAt" in partial ? partial.publishedAt! : "2026-12-01T00:00:00.000Z",
+    publishedAt: "publishedAt" in partial
+      ? partial.publishedAt!
+      : "2026-12-01T00:00:00.000Z",
   };
 }
 
@@ -68,9 +70,21 @@ function unwrapItems<T>(result: PortResult<readonly T[]>): readonly T[] {
 Deno.test("feed: keeps only hits mentioning a held ticker, listing every one it mentions", async () => {
   const feed = makeSearchBackedFeed(stubSearch([
     hit({ id: "a", title: "MEGA lifts guidance", snippets: ["MEGA said"] }),
-    hit({ id: "b", title: "Supply chain roundup", snippets: ["both MEGA and STU appear"] }),
-    hit({ id: "c", title: "Unrelated widget maker files", snippets: ["no ticker here"] }),
-    hit({ id: "d", title: "OMEGA the gadget", snippets: ["OMEGANOT a held name"] }),
+    hit({
+      id: "b",
+      title: "Supply chain roundup",
+      snippets: ["both MEGA and STU appear"],
+    }),
+    hit({
+      id: "c",
+      title: "Unrelated widget maker files",
+      snippets: ["no ticker here"],
+    }),
+    hit({
+      id: "d",
+      title: "OMEGA the gadget",
+      snippets: ["OMEGANOT a held name"],
+    }),
   ]));
   const items = unwrapItems(await feed.feed(["MEGA", "STU"], ASOF));
   assertEquals(items.map((i) => i.id).sort(), ["a", "b"]);
@@ -128,9 +142,17 @@ Deno.test("feed: dedupes by canonical url and unions the tickers", async () => {
 
 Deno.test("feed: newest first with null dates last, never fabricating a date", async () => {
   const feed = makeSearchBackedFeed(stubSearch([
-    hit({ id: "old", title: "MEGA old", publishedAt: "2026-01-01T00:00:00.000Z" }),
+    hit({
+      id: "old",
+      title: "MEGA old",
+      publishedAt: "2026-01-01T00:00:00.000Z",
+    }),
     hit({ id: "undated", title: "MEGA undated", publishedAt: null }),
-    hit({ id: "new", title: "MEGA new", publishedAt: "2026-01-03T00:00:00.000Z" }),
+    hit({
+      id: "new",
+      title: "MEGA new",
+      publishedAt: "2026-01-03T00:00:00.000Z",
+    }),
   ]));
   const items = unwrapItems(await feed.feed(["MEGA"], ASOF));
   assertEquals(items.map((i) => i.id), ["new", "old", "undated"]);
@@ -147,19 +169,29 @@ Deno.test("feed: caps at FEED_MAX_ITEMS keeping the newest", async () => {
       title: `MEGA story ${n}`,
       publishedAt: new Date(Date.UTC(2026, 0, 1) + n * 3_600_000).toISOString(),
     }));
-  const items = unwrapItems(await makeSearchBackedFeed(stubSearch(hits)).feed(["MEGA"], ASOF));
+  const items = unwrapItems(
+    await makeSearchBackedFeed(stubSearch(hits)).feed(["MEGA"], ASOF),
+  );
   assertEquals(items.length, FEED_MAX_ITEMS);
   assertEquals(items[0].id, `h${hits.length - 1}`);
-  assert(!items.some((i) => i.id === "h0"), "oldest items are the ones dropped");
+  assert(
+    !items.some((i) => i.id === "h0"),
+    "oldest items are the ones dropped",
+  );
 });
 
 /* ---- AC-5 degraded ------------------------------------------------------ */
 
 Deno.test("feed: a throwing or failing search port degrades, never throws", async () => {
   for (const mode of ["throw", "result"] as const) {
-    const result = await makeSearchBackedFeed(failingSearch(mode)).feed(["MEGA"], ASOF);
+    const result = await makeSearchBackedFeed(failingSearch(mode)).feed([
+      "MEGA",
+    ], ASOF);
     assertEquals(result.ok, false);
-    assert(!result.ok && result.error.service === "search", "the error names the search service");
+    assert(
+      !result.ok && result.error.service === "search",
+      "the error names the search service",
+    );
   }
 });
 
@@ -168,7 +200,23 @@ Deno.test("feed: a throwing or failing search port degrades, never throws", asyn
 const state = await DemoState.load(configFromEnv({}));
 const app = createApp(state);
 
-async function getFeed(query = ""): Promise<{ status: number; body: string; json: any }> {
+/** The response as the route claims it; the assertions below verify the claim. */
+interface FeedJson {
+  items: {
+    id: string;
+    tickers: string[];
+    title: string;
+    url: string;
+    publisher: string;
+    publishedAt: string | null;
+    snippet: string;
+  }[];
+  degraded: boolean;
+}
+
+async function getFeed(
+  query = "",
+): Promise<{ status: number; body: string; json: FeedJson }> {
   const res = await app.request(`/api/feed${query}`);
   const body = await res.text();
   return { status: res.status, body, json: JSON.parse(body) };
@@ -179,7 +227,10 @@ Deno.test("GET /api/feed returns the documented shape on the twin lane", async (
   assertEquals(status, 200);
   assertEquals(json.degraded, false);
   assert(Array.isArray(json.items), "items is an array");
-  assert(json.items.length > 0, "the twin corpus attributes at least one headline");
+  assert(
+    json.items.length > 0,
+    "the twin corpus attributes at least one headline",
+  );
   for (const item of json.items) {
     assertEquals(Object.keys(item).sort(), [
       "id",
@@ -193,7 +244,9 @@ Deno.test("GET /api/feed returns the documented shape on the twin lane", async (
     assert(typeof item.id === "string" && item.id.length > 0);
     assert(Array.isArray(item.tickers) && item.tickers.length > 0);
     assert(typeof item.title === "string" && typeof item.url === "string");
-    assert(typeof item.publisher === "string" && typeof item.snippet === "string");
+    assert(
+      typeof item.publisher === "string" && typeof item.snippet === "string",
+    );
     assert(item.publishedAt === null || typeof item.publishedAt === "string");
   }
 });
@@ -201,9 +254,12 @@ Deno.test("GET /api/feed returns the documented shape on the twin lane", async (
 Deno.test("GET /api/feed?ticker= filters to that held ticker", async () => {
   const all = await getFeed();
   const attributed = [
-    ...new Set(all.json.items.flatMap((i: { tickers: string[] }) => i.tickers)),
-  ] as string[];
-  assert(attributed.length > 0, "the twin corpus attributes at least one ticker");
+    ...new Set(all.json.items.flatMap((i) => i.tickers)),
+  ];
+  assert(
+    attributed.length > 0,
+    "the twin corpus attributes at least one ticker",
+  );
   const target = attributed[0];
   const { status, json } = await getFeed(`?ticker=${target}`);
   assertEquals(status, 200);
@@ -212,7 +268,7 @@ Deno.test("GET /api/feed?ticker= filters to that held ticker", async () => {
   for (const item of json.items) assert(item.tickers.includes(target));
   assertEquals(
     json.items.length,
-    all.json.items.filter((i: { tickers: string[] }) => i.tickers.includes(target)).length,
+    all.json.items.filter((i) => i.tickers.includes(target)).length,
   );
 
   // A ticker that IS held but has no attributed headline: empty, not degraded,
@@ -223,12 +279,18 @@ Deno.test("GET /api/feed?ticker= filters to that held ticker", async () => {
   ) as { portfolio: { positions: { ticker: string }[] } }).portfolio.positions
     .map((p) => p.ticker)
     .find((t) => !attributed.includes(t));
-  assert(heldWithout !== undefined, "the demo portfolio holds an unattributed ticker");
+  assert(
+    heldWithout !== undefined,
+    "the demo portfolio holds an unattributed ticker",
+  );
   const filtered = await getFeed(`?ticker=${heldWithout}`);
   assertEquals(filtered.status, 200);
   assertEquals(filtered.json.degraded, false);
   assertEquals(filtered.json.items, []);
-  assert(state2.json.items.length > filtered.json.items.length, "the filter narrowed the list");
+  assert(
+    state2.json.items.length > filtered.json.items.length,
+    "the filter narrowed the list",
+  );
 });
 
 Deno.test("GET /api/feed is deterministic on the twin lane", async () => {

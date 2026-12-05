@@ -24,13 +24,24 @@ export interface FeedResponse {
   readonly degraded: boolean;
 }
 
-const EMPTY = Object.freeze({ items: Object.freeze([]), degraded: false }) as FeedResponse;
-const DEGRADED = Object.freeze({ items: Object.freeze([]), degraded: true }) as FeedResponse;
+const EMPTY = Object.freeze({
+  items: Object.freeze([]),
+  degraded: false,
+}) as FeedResponse;
+const DEGRADED = Object.freeze({
+  items: Object.freeze([]),
+  degraded: true,
+}) as FeedResponse;
 
 /** The feed port for this demo session: search-backed over the pinned twin. */
-export function demoFeedPort(state: DemoState, baseScenarioId: string): FeedPort | null {
+export function demoFeedPort(
+  state: DemoState,
+  baseScenarioId: string,
+): FeedPort | null {
   const scenario = state.scenario(baseScenarioId);
-  return scenario === null ? null : makeSearchBackedFeed(makeSearchTwin(scenario));
+  return scenario === null
+    ? null
+    : makeSearchBackedFeed(makeSearchTwin(scenario));
 }
 
 /** The GET /api/feed body. `port` is injectable so the degraded path is testable. */
@@ -41,8 +52,12 @@ export async function feedResponse(
 ): Promise<FeedResponse> {
   const snapshot = await state.snapshot();
   const held = snapshot.portfolio.positions.map((p) => p.ticker);
-  const requested = ticker === undefined ? undefined : ticker.trim().toUpperCase();
-  if (requested !== undefined && (requested === "" || !held.includes(requested))) return EMPTY;
+  const requested = ticker === undefined
+    ? undefined
+    : ticker.trim().toUpperCase();
+  if (
+    requested !== undefined && (requested === "" || !held.includes(requested))
+  ) return EMPTY;
 
   const feed = port ?? demoFeedPort(state, snapshot.baseScenarioId);
   if (feed === null) return DEGRADED;
