@@ -80,12 +80,14 @@ concerns. Every transition appends an audit event before the next stage starts.
 - Design of record complete: docs/ARCHITECTURE.md now includes §13 (service
   layer and virtual lab), from the sol-architect pass, plus the problem-space
   amendments (freshness gate, full-text materiality, corroboration routing).
-- Foundation waves building in worktrees: types + config + registry verified
-  (5/5 tests), 17 scenarios + fail-closed loader verified (36/36), store +
-  ledger in flight (deep pass, safety-critical).
+- Foundation merged to main and green: domain types + config + registry,
+  store + ledger (hash-chained audit, CAS approvals, sole fill writer, 34
+  tests), 17 scenarios + fail-closed loader (36 tests). Full gate: 75 passed,
+  0 failed (`04b0c43`).
 - Awaiting operator sign-off on the consolidated decisions (Open items),
-  then the foundation merge and the build. Kickoff 11:00 ET, submission
-  16:30 ET, finalist demos 17:00 ET today.
+  then the build against §13: ports + twins + lab runner + guardian +
+  routes + UI, with the 17 fixtures migrated to the runtime schema.
+  Kickoff 11:00 ET, submission 16:30 ET, finalist demos 17:00 ET today.
 
 ## Open items
 
