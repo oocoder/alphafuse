@@ -11,7 +11,8 @@
 // mirrors ui/app.js FUSE_SUBTEXT
 const FUSE_SUBTEXT = {
   green: "no open proposal — nothing moves without verified evidence",
-  amber: "candidate frozen behind a human approval — maker-checker, at the data layer",
+  amber:
+    "candidate frozen behind a human approval — maker-checker, at the data layer",
   red: "gate held the line — nothing was executed",
 };
 
@@ -67,7 +68,9 @@ export const Red = {
   args: { tone: "red" },
   parameters: {
     docs: {
-      description: { story: "A gate tripped; nothing was executed. The panel tints red." },
+      description: {
+        story: "A gate tripped; nothing was executed. The panel tints red.",
+      },
     },
   },
 };

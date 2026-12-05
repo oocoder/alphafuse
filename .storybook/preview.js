@@ -29,7 +29,8 @@ function applyFuseState(root, context) {
   document.getElementById(FUSE_MARKER_ID)?.remove();
   if (root.querySelector("#fuse-light")) return;
 
-  const tone = context.args?.fuseState ?? context.parameters?.fuseState ?? "green";
+  const tone = context.args?.fuseState ?? context.parameters?.fuseState ??
+    "green";
   const marker = document.createElement("div");
   marker.id = FUSE_MARKER_ID;
   marker.hidden = true;
