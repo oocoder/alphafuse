@@ -103,6 +103,7 @@ function renderShell() {
   renderPortfolio();
   renderFills();
   renderPending();
+  renderSignals(state.auditTail || []);
   renderAudit(state.auditTail || []);
 }
 
@@ -143,6 +144,13 @@ function renderFuse(color) {
 const SERIES_MAX = 4;
 const seriesClass = (i) => (i >= 0 && i < SERIES_MAX ? "series-" + (i + 1) : "series-other");
 const pct1 = (x) => (x * 100).toFixed(1) + "%";
+/* A holding keeps the series it was first given for the whole session, so a new
+   holding appearing (the target fund after a trade) never repaints the others. */
+const seriesOf = new Map();
+function seriesFor(ticker) {
+  if (!seriesOf.has(ticker)) seriesOf.set(ticker, seriesOf.size);
+  return seriesClass(seriesOf.get(ticker));
+}
 
 function renderPortfolio() {
   const p = state.portfolio || { positions: [] };
@@ -159,7 +167,7 @@ function renderPortfolio() {
       '<tr><td colspan="6"><div class="empty-state">No holdings yet. This session starts with cash only.</div></td></tr>';
     return;
   }
-  $("positions").innerHTML = positions.map((pos, i) => {
+  $("positions").innerHTML = positions.map((pos) => {
     const dayCls = pos.dayReturn === null ? "" : (pos.dayReturn < 0 ? "day-pos" : "day-neg");
     // glyph carries the direction when colour cannot (AC-3)
     const glyph = pos.dayReturn === null ? "" : `<span class="day-glyph" aria-hidden="true">${pos.dayReturn < 0 ? "▼" : "▲"}</span> `;
@@ -167,7 +175,7 @@ function renderPortfolio() {
     const day = pos.dayReturn === null ? "—" : (pos.dayReturn * 100).toFixed(2) + "%";
     const w = (pos.weight * 100).toFixed(1);
     return `<tr>
-      <td><span class="swatch ${seriesClass(i)}" aria-hidden="true"></span><b>${escapeHtml(pos.ticker)}</b></td>
+      <td><span class="swatch ${seriesFor(pos.ticker)}" aria-hidden="true"></span><b>${escapeHtml(pos.ticker)}</b></td>
       <td>${pos.qty}</td>
       <td>${last}</td>
       <td>${money(pos.value)}</td>
@@ -235,7 +243,7 @@ function renderAllocation(candidate, executed) {
     const parts = rows.filter((r) => r[key] / sum >= 0.0005);
     const words = parts.map((r) => `${r.ticker} ${pct1(r[key] / sum)}`).join(", ");
     return `<div class="alloc-bar" role="img" aria-label="${escapeHtml(label + ": " + words)}">${
-      parts.map((r) => `<span class="alloc-seg ${seriesClass(rows.indexOf(r))}" style="flex:${(r[key] / sum * 100).toFixed(2)} 1 0" title="${escapeHtml(r.ticker + " " + pct1(r[key] / sum))}"></span>`).join("")
+      parts.map((r) => `<span class="alloc-seg ${seriesFor(r.ticker)}" style="flex:${(r[key] / sum * 100).toFixed(2)} 1 0" title="${escapeHtml(r.ticker + " " + pct1(r[key] / sum))}"></span>`).join("")
     }</div>`;
   };
   const cell = (v, sum) => (v / sum >= 0.0005 ? pct1(v / sum) : "—");
@@ -247,9 +255,9 @@ function renderAllocation(candidate, executed) {
     </div>
     <table class="alloc-table">
       <thead><tr><th>Holding</th><th>${ka}</th><th>${kb}</th></tr></thead>
-      <tbody>${rows.map((r, i) => {
+      <tbody>${rows.map((r) => {
         const moved = Math.abs(r.a / sumA - r.b / sumB) >= 0.0005;
-        return `<tr><td><span class="swatch ${seriesClass(i)}" aria-hidden="true"></span>${escapeHtml(r.ticker)}</td>
+        return `<tr><td><span class="swatch ${seriesFor(r.ticker)}" aria-hidden="true"></span>${escapeHtml(r.ticker)}</td>
           <td>${cell(r.a, sumA)}</td><td class="${moved ? "changed" : ""}">${cell(r.b, sumB)}</td></tr>`;
       }).join("")}</tbody>
     </table>
@@ -278,12 +286,23 @@ function renderPending() {
   wrap.innerHTML = pending.map((a) => {
     const full = a.candidateHash || "";
     const short = middleTruncate(full, 8, 4);
+    // the signal that led here, when this page sent it (see signalInfo below)
+    const sig = signalInfo.get(a.correlationId);
+    const signal = !sig || !sig.headline ? "" : `<div class="signal-block">
+        <div class="signal-k">Signal received</div>
+        <div class="signal-t">${escapeHtml(sig.headline)}</div>
+        <div class="signal-s">${escapeHtml(sig.publisher)}${sig.more > 0 ? ` and ${sig.more} more` : ""}</div>
+      </div>`;
     return `<div class="pending-card" data-id="${a.id}" data-hash="${full}">
       <div class="head"><span class="pid">${a.id}</span><span class="hash" title="${escapeHtml(full)}">${escapeHtml(short)}</span></div>
+      ${signal}
       <div class="desc">Sell <b class="mono">${a.ticker}</b> and move it to <b class="mono">${a.target}</b>
         <span class="muted">(portfolio v${a.portfolioVersion})</span></div>
       <div class="notional">${money(a.notional)}</div>
+      ${pendingEffectHtml(a)}
       ${renderReason(a.rationale)}
+      <div class="pending-what"><b>Approve</b> places the sell order and buys ${escapeHtml(a.target)} with the proceeds.
+        <b>Reject</b> closes the proposal and changes nothing.</div>
       <div class="pending-actions">
         <button class="btn approve" data-action="approve"
           aria-label="approve ${escapeHtml(a.id)} — ${escapeHtml(money(a.notional))}">Approve</button>
@@ -302,6 +321,69 @@ function renderPending() {
     });
   }
   if (decisionBusy) disablePendingButtons();
+}
+
+/* What approving would do to the holding, in one line, before the click. */
+function pendingEffectHtml(a) {
+  const positions = (state.portfolio && state.portfolio.positions) || [];
+  const pos = positions.find((p) => p.ticker === a.ticker);
+  const total = positions.reduce((s, p) => s + (p.value || 0), 0);
+  if (!pos || !(total > 0) || !(a.notional > 0)) return "";
+  const after = Math.max(0, pos.value - a.notional) / total;
+  return `<div class="pending-effect">If approved, ${escapeHtml(a.ticker)} goes from <b>${pct1(pos.value / total)}</b> to <b>${pct1(after)}</b> of your holdings.</div>`;
+}
+
+/* ---------------- signals ----------------
+   One row per run: what arrived and what came of it. Built from the audit tail
+   already held, so it can never disagree with the log. The headline is only
+   known for runs sent from this page; older runs show their run number. This
+   panel lists runs. It is not the headline feed, which stays display-only. */
+
+const SIGNAL_OUTCOME = {
+  PENDING_HUMAN_APPROVAL: "Needs your approval",
+  AUTO_EXECUTED: "Traded automatically",
+  APPROVED_AND_EXECUTED: "Approved and traded",
+  REJECTED_BY_HUMAN: "Rejected by you",
+  NO_ACTION: "No action needed",
+  HALLUCINATION_BLOCKED: "Discarded: no published source",
+  POLICY_BLOCKED: "Blocked by a rule",
+  FUSE_FAULT: "Stopped: a service failed",
+  EXPIRED: "Expired",
+};
+// cid -> { label, headline, publisher, more } for runs sent from this page
+const signalInfo = new Map();
+
+const runNumber = (cid) => (/^run_/.test(String(cid)) ? "Run " + (String(cid).split("_")[2] || cid) : "Setup");
+const clock = (ts) => {
+  const d = new Date(ts);
+  return isNaN(d) ? "" : d.toISOString().slice(0, 16).replace("T", " ") + " UTC";
+};
+
+function renderSignals(events) {
+  const runs = new Map();
+  for (const e of events) {
+    const cid = String(e.cid || "");
+    if (!/^run_/.test(cid)) continue;
+    const r = runs.get(cid) || { cid, ts: e.ts, code: null };
+    if (e.kind === "run.started") r.ts = e.ts;
+    if (e.kind === "approval.created" && !r.code) r.code = "PENDING_HUMAN_APPROVAL";
+    if (e.kind === "approval.expired") r.code = "EXPIRED";
+    if (e.code) r.code = e.code;
+    runs.set(cid, r);
+  }
+  const list = [...runs.values()].reverse();
+  $("signals").innerHTML = list.length === 0
+    ? '<div class="empty-state">No signals yet. A signal is a piece of news about something you hold. Each one is checked, and you are asked to approve any change it leads to.</div>'
+    : list.map((r) => {
+      const tone = r.code ? CODE_TONE(r.code) : "dim";
+      const outcome = r.code ? (SIGNAL_OUTCOME[r.code] || r.code) : "Being checked";
+      return `<div class="signal-row">
+        <div class="signal-line"><span class="signal-title">${escapeHtml((signalInfo.get(r.cid) || {}).label || runNumber(r.cid))}</span>
+          <span class="signal-when">${escapeHtml(clock(r.ts))}</span></div>
+        <div class="signal-line"><span class="signal-outcome ${tone}">${escapeHtml(outcome)}</span>
+          <span class="signal-run" title="${escapeHtml(r.cid)}">${escapeHtml(runNumber(r.cid))}</span></div>
+      </div>`;
+    }).join("");
 }
 
 function disablePendingButtons() {
@@ -324,10 +406,15 @@ function renderAudit(events) {
       : '<div class="empty-state">No entries of the selected kinds. Clear a filter to see the rest.</div>';
     return;
   }
+  let lastCid = null;
   wrap.innerHTML = shown.map((e) => {
     const tone = e.code ? CODE_TONE(e.code) : null;
     const cid = String(e.cid || "");
-    return `<div class="audit-row">
+    // one heading per run, so the tail reads as runs rather than one long list
+    const time = e.ts ? String(e.ts).slice(11, 19) + " UTC" : "";
+    const head = cid === lastCid ? "" : `<div class="audit-group">${escapeHtml(runNumber(cid))}<span class="ts mono">${escapeHtml(time)}</span></div>`;
+    lastCid = cid;
+    return `${head}<div class="audit-row" title="${escapeHtml(String(e.ts || ""))}">
       <span class="seq mono">${escapeHtml(String(e.seq))}</span>
       <span class="kind">${escapeHtml(e.kind)}</span>
       <span class="cid" title="${escapeHtml(cid)}">${escapeHtml(middleTruncate(cid))}</span>
@@ -403,10 +490,17 @@ function labelChip(chip) {
 
 /* The idle stage says how a signal gets here. With the simulation controls
    hidden there is nothing on the page to press, so it offers to show them. */
+const HOW_CHECKS = `<ol class="how-checks">
+  <li><b>Sources</b> The news must match a published article word for word.</li>
+  <li><b>Rules</b> The trade must pass every one of your limits.</li>
+  <li><b>Sign-off</b> A trade above the limit waits for you to approve or reject it.</li>
+  <li><b>Record</b> Every step is logged, and the log can't be edited.</li>
+</ol>`;
+
 function stageEmptyHtml() {
   return simControlsOn()
-    ? `<div class="stage-empty" data-idle="1">Send a signal. You'll watch an AI propose a trade and four code checks decide what happens to it.</div>`
-    : `<div class="stage-empty" data-idle="1">No signal has arrived yet. When one does, the AI's proposal appears here with the four code checks that decide what happens to it.
+    ? `<div class="stage-empty" data-idle="1">Send a signal. You'll watch an AI propose a trade and four code checks decide what happens to it.${HOW_CHECKS}</div>`
+    : `<div class="stage-empty" data-idle="1">No signal has arrived yet. When one does, the AI's proposal appears here with the four code checks that decide what happens to it.${HOW_CHECKS}
         <button class="btn" type="button" data-show-sim="1">Show simulation controls</button></div>`;
 }
 
@@ -421,9 +515,18 @@ function resetStage() {
   }
 }
 
+const CHIP_TITLE = {
+  L1: "Sources: is the news real?",
+  L2: "Rules: is the trade within limits?",
+  L3: "Sign-off: does a person need to approve?",
+  L4: "Record: is it in the log?",
+};
+const SKIP_REASON = "Skipped: the run stopped before this check, so there was nothing for it to test.";
+
 function setChip(id, cls, subtext) {
   const chip = $(`chip-${id}`);
   chip.className = "chip " + cls;
+  chip.title = cls === "skip" ? SKIP_REASON : CHIP_TITLE[id];
   if (subtext) chip.querySelector("span").textContent = subtext;
   labelChip(chip);
 }
@@ -574,7 +677,7 @@ function renderChecklist(L2, candidate) {
   if (!L2 || L2.status === "not_reached") return;
   $("stage").insertAdjacentHTML("beforeend", `<div class="card">
     <h3>L2 · Rules: all of them run every time, even after one fails</h3>
-    <div class="rules">${(L2.rules || []).map((r) => `
+    <div class="rules">${[...(L2.rules || [])].sort((x, y) => Number(x.passed) - Number(y.passed)).map((r) => `
       <div class="rule ${r.passed ? "pass" : "fail"}">
         <span class="dot"></span><span class="rule-main"><span class="rname">${escapeHtml(ruleName(r.id))}</span><span class="rid">${r.id}</span></span>
         <span class="obs">${r.observed}</span><span class="lim">${r.limit}</span>${ruleUseHtml(r, candidate)}
@@ -652,7 +755,8 @@ async function runScenario(fixtureId, label) {
   $("stage").innerHTML = '<div class="stage-empty">Collecting the signal…</div>';
   for (const chip of ["L1", "L2", "L3", "L4"]) setChip(chip, "waiting", $(`chip-${chip}`).querySelector("span").textContent);
   $("stage-title").textContent = "Checks on this run: " + label;
-  renderFuse("green");
+  // hold the fuse where it is while a trade is still waiting on a person
+  if (!((state && state.pending) || []).length) renderFuse("green");
 
   const { status, json } = await api("/api/runs", { method: "POST", body: JSON.stringify({ fixture: fixtureId }) });
   if (status !== 200 && status !== 409) {
@@ -667,6 +771,17 @@ async function runScenario(fixtureId, label) {
   }
   const { run, gateTrace, state: snapshot } = json;
   state = snapshot; // evidence/citation rendering reads state immediately below
+  // remember what this signal was, for the Signals panel
+  const runCid = run.cid || (snapshot.lastRun && snapshot.lastRun.cid);
+  if (runCid) {
+    const ev = snapshot.evidence || [];
+    signalInfo.set(runCid, {
+      label,
+      headline: ev[0] ? ev[0].title : "",
+      publisher: ev[0] ? ev[0].publisher : "",
+      more: Math.max(0, ev.length - 1),
+    });
+  }
 
   // ---- L1 ----
   await sleep(BEAT);
@@ -776,6 +891,8 @@ async function resetSession() {
   const { json } = await api("/api/reset", { method: "POST" });
   state = json.state;
   auditKinds.clear();
+  seriesOf.clear();
+  signalInfo.clear();
   resetStage();
   $("stage-title").textContent = "How a proposal is checked";
   renderShell();
