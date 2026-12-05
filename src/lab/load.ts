@@ -55,9 +55,17 @@ const RESERVED_DOMAINS: readonly string[] = ["example.com", "example.org", "exam
 /** Defense tickers that must be quoted wherever a scenario trades (two-leg fills). */
 const DEFENSE_TICKERS: readonly string[] = ["SGOV", "BIL"];
 
-/** Directory of the scenario JSONs — ../scenarios/ relative to this module. */
+/** Directory of the scenario JSONs — ../scenarios/ relative to this module.
+ * Cwd-first with module-relative fallback: on Vercel the include-files layout
+ * is project-root relative, and locally cwd is the repo root anyway. */
 export function scenariosDir(): string {
-  return new URL("../scenarios/", import.meta.url).pathname;
+  const fromCwd = `${Deno.cwd()}/src/scenarios/`;
+  try {
+    Deno.readDirSync(fromCwd);
+    return fromCwd;
+  } catch {
+    return new URL("../scenarios/", import.meta.url).pathname;
+  }
 }
 
 const SCENARIO_FILE_RE = /^[a-z0-9][a-z0-9-]*\.json$/;

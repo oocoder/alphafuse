@@ -128,10 +128,14 @@ export class DemoState {
     this.reset();
   }
 
-  /** Boot: load + validate the scenario set, then build the demo session. */
-  static async load(config: Config = configFromEnv({})): Promise<DemoState> {
-    const scenarios = await loadScenarios(scenariosDir());
-    return new DemoState(config, Object.freeze([...scenarios]));
+  /** Boot: load + validate the scenario set, then build the demo session.
+   * `scenarios` injects an in-memory set (serverless/bundled mode). */
+  static async load(
+    config: Config = configFromEnv({}),
+    scenarios?: readonly Scenario[],
+  ): Promise<DemoState> {
+    const set = scenarios ?? await loadScenarios(scenariosDir());
+    return new DemoState(config, Object.freeze([...set]));
   }
 
   /** Rebuild everything fresh: new twin store, new clock, empty session. */

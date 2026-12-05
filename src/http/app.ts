@@ -9,7 +9,20 @@ import { Hono, type Context } from "@hono/hono";
 import type { DemoState } from "./state.ts";
 import { runLab } from "../lab/runner.ts";
 
-const UI_DIR = new URL("../../ui/", import.meta.url);
+/* Cwd-first with module-relative fallback (see src/lab/load.ts for why). */
+/* Lazily memoized: bundled/serverless mode never touches the disk, so
+ * uiDir() must not run at module scope (it would throw under Node). */
+let uiDirMemo: string | undefined;
+function uiDir(): string {
+  if (uiDirMemo !== undefined) return uiDirMemo;
+  const fromCwd = `${Deno.cwd()}/ui/`;
+  try {
+    Deno.readTextFileSync(`${fromCwd}index.html`);
+    return uiDirMemo = fromCwd;
+  } catch {
+    return uiDirMemo = new URL("../../ui/", import.meta.url).pathname;
+  }
+}
 const STATIC_FILE_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
 const CONTENT_TYPES: Record<string, string> = {
@@ -32,10 +45,13 @@ async function readJson<T>(c: { req: { json(): Promise<unknown> } }): Promise<T>
   return (await c.req.json().catch(() => ({}))) as T;
 }
 
-async function serveStatic(name: string): Promise<{ body: string; type: string } | null> {
+async function serveStatic(
+  name: string,
+  uiRead?: (name: string) => Promise<string>,
+): Promise<{ body: string; type: string } | null> {
   if (!STATIC_FILE_RE.test(name)) return null;
   try {
-    const body = await Deno.readTextFile(`${UI_DIR.pathname}${name}`);
+    const body = uiRead ? await uiRead(name) : await Deno.readTextFile(`${uiDir()}${name}`);
     const dot = name.lastIndexOf(".");
     return { body, type: CONTENT_TYPES[name.slice(dot)] ?? "application/octet-stream" };
   } catch {
@@ -43,7 +59,10 @@ async function serveStatic(name: string): Promise<{ body: string; type: string }
   }
 }
 
-export function createApp(state: DemoState): Hono {
+export function createApp(state: DemoState, opts: {
+  /** Serverless/bundled mode: read UI files from memory instead of disk. */
+  uiRead?: (name: string) => Promise<string>;
+} = {}): Hono {
   const app = new Hono();
 
   app.onError((_error, c) => c.json({ error: "FUSE_FAULT" }, 500));
@@ -117,12 +136,12 @@ export function createApp(state: DemoState): Hono {
   // ---- static UI ----------------------------------------------------------
 
   app.get("/", async (c) => {
-    const index = await serveStatic("index.html");
+    const index = await serveStatic("index.html", opts.uiRead);
     return index ? c.html(index.body) : c.json({ error: "UI_NOT_FOUND" }, 500);
   });
   app.get("/ui/*", async (c) => {
     const name = c.req.path.slice(4); // strip "/ui/"
-    const file = await serveStatic(name);
+    const file = await serveStatic(name, opts.uiRead);
     return file
       ? c.body(file.body, 200, { "Content-Type": file.type, "Cache-Control": "no-store" })
       : c.json({ error: "NOT_FOUND" }, 404);

@@ -1,0 +1,17 @@
+# Only what the deployed demo needs is uploaded.
+tests
+docs
+.githooks
+.claude
+.git
+.submit-pack.md
+alphafuse-hero.jpg
+*.mp4
+*.jpg
+api/edge.ts
+src/
+ui/
+scenarios/
+scripts/
+main.ts
+live.ts

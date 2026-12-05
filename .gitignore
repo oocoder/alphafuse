@@ -47,3 +47,7 @@ logs/
 # agent local files
 **/.claude/settings.local.json
 **/CLAUDE.local.md
+.vercel
+.env*
+.edge-ui.ts
+api/index.mjs
