@@ -34,3 +34,23 @@ Deno.test("boundaries: provider lanes and authority construction stay isolated",
     if(relative.startsWith("store/"))assert(!/\b(?:LlmProposal|TradeProposal|SizedCandidate)\b/.test(source),`${relative} depends on proposals`);
   }
 });
+/** The feed is display-only: untrusted headlines with no authority anywhere.
+ * Nothing on the decision path (fuse inputs, prompt construction, the citation
+ * gate, memory) may import the feed module or name a feed value, and the feed
+ * module itself may not reach the decision path, the audit chain or memory. */
+Deno.test("boundaries: the display-only feed never reaches the decision path",async()=>{
+  const feedIdentifier=/\b(?:FeedItem|FeedPort|FeedResponse|makeSearchBackedFeed|FEED_MAX_ITEMS)\b/;
+  for(const path of await sources(root)) {
+    const relative=path.slice(root.length+1), source=await Deno.readTextFile(path);
+    const imports=[...source.matchAll(/(?:\bfrom\s*|\bimport\s*(?:\(\s*)?)["']([^"']+)["']/g)].map(m=>m[1]);
+    const resolved=imports.map(imp=>new URL(imp,new URL(`file://${path}`)).pathname);
+    if(/^(guardian|fuse|agent|signals|store|services|twins|adapters|lab|core)\//.test(relative)) {
+      for(const target of resolved)assert(!/\/feed\//.test(target),`${relative} imports the feed module`);
+      assert(!feedIdentifier.test(source),`${relative} names a feed value`);
+    }
+    if(relative.startsWith("feed/")) {
+      for(const target of resolved)assert(!/\/(guardian|fuse|agent|signals|lab|adapters|twins|store)\//.test(target),`${relative} imports ${target}`);
+      assert(!/\b(?:remember|events\s*\.\s*append|AuditAppend|AuthorizedDecision|LlmProposal|SizedCandidate|LlmPort|MemoryPort)\b/.test(source),`${relative} touches audit, memory or the decision path`);
+    }
+  }
+});
