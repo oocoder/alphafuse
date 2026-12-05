@@ -37,10 +37,13 @@ const FILLS = [
 function fillRow(f) {
   const legs = f.legs
     .map(
-      (l) => `<span class="leg ${l.side}">${l.side.toUpperCase()} ${l.qty} ${l.ticker}</span>`,
+      (l) =>
+        `<span class="leg ${l.side}">${l.side.toUpperCase()} ${l.qty} ${l.ticker}</span>`,
     )
     .join("");
-  return `<div class="fill-row"><span class="muted mono">run ${f.correlationId.split("_")[2] || ""}</span>${legs}
+  return `<div class="fill-row"><span class="muted mono">run ${
+    f.correlationId.split("_")[2] || ""
+  }</span>${legs}
       <span class="muted">cash ${money(f.cashDelta)}</span></div>`;
 }
 
@@ -50,7 +53,9 @@ function cashlineFills({ populated, cash }) {
   frag.innerHTML = `
     <div class="panel">
       <h2>Portfolio <span class="muted" id="pf-version">v7</span></h2>
-      <div class="cashline">cash <span id="cash" class="mono">${money(cash)}</span></div>
+      <div class="cashline">cash <span id="cash" class="mono">${
+    money(cash)
+  }</span></div>
     </div>
     <div class="panel">
       <h2>Fills</h2>
@@ -69,7 +74,7 @@ export default {
     populated: {
       control: { type: "boolean" },
       description:
-        "Off renders the app's own empty state: the literal string \"no trade fills yet\" left in `#fills` by ui/index.html.",
+        'Off renders the app\'s own empty state: the literal string "no trade fills yet" left in `#fills` by ui/index.html.',
     },
     cash: {
       control: { type: "number" },

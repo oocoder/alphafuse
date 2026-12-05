@@ -53,7 +53,9 @@ export const ToastNeutral = {
   args: { kind: "toast", tone: "", text: "portfolio reset to v1" },
   parameters: {
     docs: {
-      description: { story: "The default tone: a plain confirmation after a reset." },
+      description: {
+        story: "The default tone: a plain confirmation after a reset.",
+      },
     },
   },
 };
@@ -68,7 +70,8 @@ export const ToastAmber = {
   parameters: {
     docs: {
       description: {
-        story: "A hold: something needs a human. Picks up `--hold` for border and text.",
+        story:
+          "A hold: something needs a human. Picks up `--hold` for border and text.",
       },
     },
   },
@@ -76,7 +79,11 @@ export const ToastAmber = {
 
 export const ToastRed = {
   name: "Toast · red",
-  args: { kind: "toast", tone: "red", text: "approval rejected — candidate hash stale" },
+  args: {
+    kind: "toast",
+    tone: "red",
+    text: "approval rejected — candidate hash stale",
+  },
   parameters: {
     docs: {
       description: { story: "A failure or refusal. Picks up `--fail`." },

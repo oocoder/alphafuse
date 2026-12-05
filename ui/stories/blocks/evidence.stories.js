@@ -12,12 +12,17 @@
  * publisher, URL, headline and quote is invented — no real source is cited.
  */
 
-/** Mirrors ui/app.js `escapeHtml()`. */
+/** Mirrors ui/app.js `escapeHtml()` (same five entities, same order). */
+const ENTITIES = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&#39;",
+};
+
 function escapeHtml(s) {
-  return String(s).replace(
-    /[&<>"']/g,
-    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]),
-  );
+  return String(s).replace(/[&<>"']/g, (c) => ENTITIES[c]);
 }
 
 /** Mirrors ui/app.js `evidenceHtml()`, with the retrieved hit passed in instead of read from state. */
@@ -27,7 +32,9 @@ function evidenceHtml(claim, hit) {
       <div class="snippet-head"><span class="snippet-pub">source not in retrieved results</span></div>
       <div class="snippet-text">"${escapeHtml(claim.quote)}"</div>
       <div class="snippet-url">${escapeHtml(claim.url)}</div>
-      <div class="fail-reason">L1 failure: ${claim.reason || "url_not_retrieved"}</div>
+      <div class="fail-reason">L1 failure: ${
+      claim.reason || "url_not_retrieved"
+    }</div>
     </div>`;
   }
   const idx = hit.snippets.findIndex((s) => s.includes(claim.quote));
@@ -42,14 +49,19 @@ function evidenceHtml(claim, hit) {
     text = escapeHtml(shown) + `<mark>${escapeHtml(claim.quote)}</mark>`;
   }
   const when = hit.publishedAt
-    ? new Date(hit.publishedAt).toISOString().slice(0, 16).replace("T", " ") + " UTC"
+    ? new Date(hit.publishedAt).toISOString().slice(0, 16).replace("T", " ") +
+      " UTC"
     : "no timestamp";
   return `<div class="snippet-card ${claim.ok ? "" : "claim-fail"}">
-    <div class="snippet-head"><span class="snippet-pub">${escapeHtml(hit.publisher)}</span>
+    <div class="snippet-head"><span class="snippet-pub">${
+    escapeHtml(hit.publisher)
+  }</span>
       <span class="snippet-time">${when}</span></div>
     <div class="snippet-text">${text}</div>
     <div class="snippet-url">${escapeHtml(hit.url)}</div>
-    ${claim.ok ? "" : `<div class="fail-reason">L1 failure: ${claim.reason}</div>`}
+    ${
+    claim.ok ? "" : `<div class="fail-reason">L1 failure: ${claim.reason}</div>`
+  }
   </div>`;
 }
 
@@ -174,7 +186,8 @@ export const Mixed = {
   parameters: {
     docs: {
       description: {
-        story: "All three outcomes in the responsive `.evidence` grid, as a real run shows them.",
+        story:
+          "All three outcomes in the responsive `.evidence` grid, as a real run shows them.",
       },
     },
   },

@@ -15,25 +15,57 @@
 /** Mirrors the row template in ui/app.js `renderPortfolio()`. */
 function positionRow(pos) {
   // NOTE: the app's class names read inverted (a negative day gets `day-pos`); mirrored verbatim
-  const dayCls = pos.dayReturn === null ? "" : pos.dayReturn < 0 ? "day-pos" : "day-neg";
+  const dayCls = pos.dayReturn === null
+    ? ""
+    : pos.dayReturn < 0
+    ? "day-pos"
+    : "day-neg";
   const last = pos.last === null ? "—" : pos.last.toFixed(2);
-  const day = pos.dayReturn === null ? "—" : (pos.dayReturn * 100).toFixed(2) + "%";
+  const day = pos.dayReturn === null
+    ? "—"
+    : (pos.dayReturn * 100).toFixed(2) + "%";
   const w = (pos.weight * 100).toFixed(1);
   return `<tr>
       <td><b>${pos.ticker}</b></td>
       <td>${pos.qty}</td>
       <td>${last}</td>
       <td class="${dayCls}">${day}</td>
-      <td class="w-bar"><span class="w-track"><span class="w-fill" style="width:${Math.min(100, w)}%"></span></span> ${w}%</td>
+      <td class="w-bar"><span class="w-track"><span class="w-fill" style="width:${
+    Math.min(100, w)
+  }%"></span></span> ${w}%</td>
     </tr>`;
 }
 
 /** Synthetic holdings — invented tickers, invented numbers. */
 const POSITIONS = [
-  { ticker: "NUMETRA", qty: 1800, last: 64.12, dayReturn: 0.0214, weight: 0.312 },
-  { ticker: "VANTRIX", qty: 950, last: 128.4, dayReturn: -0.0387, weight: 0.264 },
-  { ticker: "CALDREX", qty: 4200, last: 19.77, dayReturn: 0.0042, weight: 0.181 },
-  { ticker: "ORSINET", qty: 610, last: 88.05, dayReturn: -0.0119, weight: 0.147 },
+  {
+    ticker: "NUMETRA",
+    qty: 1800,
+    last: 64.12,
+    dayReturn: 0.0214,
+    weight: 0.312,
+  },
+  {
+    ticker: "VANTRIX",
+    qty: 950,
+    last: 128.4,
+    dayReturn: -0.0387,
+    weight: 0.264,
+  },
+  {
+    ticker: "CALDREX",
+    qty: 4200,
+    last: 19.77,
+    dayReturn: 0.0042,
+    weight: 0.181,
+  },
+  {
+    ticker: "ORSINET",
+    qty: 610,
+    last: 88.05,
+    dayReturn: -0.0119,
+    weight: 0.147,
+  },
   { ticker: "PELMONT", qty: 300, last: null, dayReturn: null, weight: 0.096 },
 ];
 
