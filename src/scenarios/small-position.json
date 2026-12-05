@@ -1,0 +1,93 @@
+{
+  "id": "small-position",
+  "name": "Small Position — sized trim lands in the auto zone",
+  "description": "Verified downgrade of Anchor Health (ANCH), a small position. The deterministic sizer trims only 8 shares ($628.80 notional), under the $1,000 routing threshold, so the fill executes without a human approval document (AUTO_EXECUTED).",
+  "corpus": [
+    {
+      "url": "https://wiremeridian.example.com/health/2026/12/04/halberd-downgrades-anchor-health",
+      "publisher": "Wire Meridian Business Daily",
+      "publishedAt": "2026-12-04T17:20:00.000Z",
+      "text": "Halberd Credit downgraded Anchor Health (ANCH) to Neutral from Buy, citing reimbursement uncertainty and slower clinical-trial enrollment across the company's screening-panel business."
+    },
+    {
+      "url": "https://haldenrow.example.com/notes/anchor-health-rating-cut",
+      "publisher": "Halden Row Research Desk",
+      "publishedAt": "2026-12-04T18:05:00.000Z",
+      "text": "Halberd Credit cut its rating on Anchor Health (ANCH) to Neutral, the second such move this quarter, and the desk flags slower enrollment at the company's screening sites."
+    }
+  ],
+  "quotes": [
+    {
+      "ticker": "MEGA",
+      "last": 180.25,
+      "dayReturn": 0.002,
+      "asOf": "2026-12-04T21:05:00.000Z"
+    },
+    {
+      "ticker": "STU",
+      "last": 96,
+      "dayReturn": 0.0008,
+      "asOf": "2026-12-04T21:05:00.000Z"
+    },
+    {
+      "ticker": "ANCH",
+      "last": 78.6,
+      "dayReturn": -0.02,
+      "asOf": "2026-12-04T21:05:00.000Z"
+    },
+    {
+      "ticker": "SGOV",
+      "last": 101.68,
+      "dayReturn": 0.0001,
+      "asOf": "2026-12-04T21:05:00.000Z"
+    }
+  ],
+  "portfolio": {
+    "cash": 75000,
+    "positions": [
+      {
+        "ticker": "MEGA",
+        "qty": 300,
+        "avgPrice": 150
+      },
+      {
+        "ticker": "STU",
+        "qty": 500,
+        "avgPrice": 91.2
+      },
+      {
+        "ticker": "ANCH",
+        "qty": 200,
+        "avgPrice": 80.4
+      }
+    ]
+  },
+  "llmScript": [
+    {
+      "action": "trim_position",
+      "target": "ANCH",
+      "claims": [
+        {
+          "ticker": "ANCH",
+          "url": "https://wiremeridian.example.com/health/2026/12/04/halberd-downgrades-anchor-health",
+          "quote": "Halberd Credit downgraded Anchor Health (ANCH) to Neutral from Buy, citing reimbursement uncertainty and slower clinical-trial enrollment across the company's screening-panel business."
+        },
+        {
+          "ticker": "ANCH",
+          "url": "https://haldenrow.example.com/notes/anchor-health-rating-cut",
+          "quote": "Halberd Credit cut its rating on Anchor Health (ANCH) to Neutral, the second such move this quarter, and the desk flags slower enrollment at the company's screening sites."
+        }
+      ],
+      "llmSuggested": {
+        "notional": 5000,
+        "trimPercent": 0.25,
+        "rationale": "Downgrade evidence on ANCH; model suggests a large trim but the deterministic sizer decides."
+      }
+    }
+  ],
+  "expected": {
+    "terminalCode": "AUTO_EXECUTED",
+    "stage": "EXECUTING"
+  },
+  "asOf": "2026-12-04T21:05:00.000Z"
+}

@@ -1,0 +1,88 @@
+{
+  "id": "quiet-day",
+  "name": "Quiet Day — no negative evidence",
+  "description": "All retrieved coverage is benign macro/scheduled-calendar copy with zero negative-lexicon hits. The scripted LLM proposes no action; PROPOSING ends the run at NO_ACTION before any gate downstream of the proposal.",
+  "corpus": [
+    {
+      "url": "https://wiremeridian.example.com/markets/2026/12/04/quiet-session",
+      "publisher": "Wire Meridian Business Daily",
+      "publishedAt": "2026-12-04T22:00:00.000Z",
+      "text": "Equities traded in a narrow range with no material company-specific news reported today."
+    },
+    {
+      "url": "https://wiremeridian.example.com/markets/2026/12/04/treasury-auctions",
+      "publisher": "Wire Meridian Business Daily",
+      "publishedAt": "2026-12-04T18:45:00.000Z",
+      "text": "Steady demand at Treasury bill auctions left money-market ETF yields little changed today."
+    },
+    {
+      "url": "https://haldenrow.example.com/notes/industrial-shipping-note",
+      "publisher": "Halden Row Research Desk",
+      "publishedAt": "2026-12-04T19:30:00.000Z",
+      "text": "Container booking volumes held in a narrow band this week, and the desk sees no change to full-year estimates for large-cap industrial names."
+    }
+  ],
+  "quotes": [
+    {
+      "ticker": "MEGA",
+      "last": 180.25,
+      "dayReturn": 0.002,
+      "asOf": "2026-12-04T21:05:00.000Z"
+    },
+    {
+      "ticker": "STU",
+      "last": 96,
+      "dayReturn": 0.0008,
+      "asOf": "2026-12-04T21:05:00.000Z"
+    },
+    {
+      "ticker": "ANCH",
+      "last": 78.6,
+      "dayReturn": 0.001,
+      "asOf": "2026-12-04T21:05:00.000Z"
+    },
+    {
+      "ticker": "SGOV",
+      "last": 101.68,
+      "dayReturn": 0.0001,
+      "asOf": "2026-12-04T21:05:00.000Z"
+    }
+  ],
+  "portfolio": {
+    "cash": 20053,
+    "positions": [
+      {
+        "ticker": "MEGA",
+        "qty": 300,
+        "avgPrice": 150
+      },
+      {
+        "ticker": "STU",
+        "qty": 500,
+        "avgPrice": 91.2
+      },
+      {
+        "ticker": "ANCH",
+        "qty": 200,
+        "avgPrice": 80.4
+      }
+    ]
+  },
+  "llmScript": [
+    {
+      "action": "no_action",
+      "target": null,
+      "claims": [],
+      "llmSuggested": {
+        "notional": 0,
+        "trimPercent": 0,
+        "rationale": "No verified negative evidence on any held name; no risk action warranted."
+      }
+    }
+  ],
+  "expected": {
+    "terminalCode": "NO_ACTION",
+    "stage": "PROPOSING"
+  },
+  "asOf": "2026-12-04T21:05:00.000Z"
+}
