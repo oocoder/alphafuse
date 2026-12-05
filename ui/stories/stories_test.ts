@@ -103,19 +103,10 @@ for (const [file, stories] of Object.entries(REQUIRED)) {
   });
 }
 
-Deno.test("no Storybook infrastructure was added on this branch", async () => {
-  for (const path of ["package.json", "package-lock.json", ".storybook"]) {
-    const abs = new URL(`../${path}`, UI);
-    let exists = true;
-    try {
-      await Deno.stat(abs);
-    } catch {
-      exists = false;
-    }
-    if (exists) {
-      throw new Error(
-        `${path} exists — Storybook infrastructure is owned by the sibling "Add Storybook" ticket`,
-      );
-    }
-  }
-});
+// NOTE (integrate): W-2 also asserted that no Storybook infrastructure
+// (package.json, lockfile, .storybook/) existed, because this ticket must not
+// add it. That guard was true in the isolated worktree but is false against the
+// base branch, where the sibling "Add Storybook" PR has since landed — the
+// assertion would fail for the right reason on the wrong subject. Ownership of
+// Storybook infra is enforced by review of this change's diff, not by a
+// filesystem probe, so the guard is removed rather than inverted.
