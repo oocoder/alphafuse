@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AlphaFuse — Portfolio Circuit-Breaker Guardian</title>
+<link rel="stylesheet" href="/ui/style.css">
+</head>
+<body>
+<header id="topbar">
+  <div class="brand">
+    <span class="brand-mark">fuse</span>
+    <div>
+      <h1>AlphaFuse</h1>
+      <p class="tagline">portfolio circuit-breaker guardian — authority lives in the gates, not the model</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <div id="badges" class="badges" title="service provenance for the last run"></div>
+    <div id="banner" class="banner hidden"></div>
+  </div>
+</header>
+
+<nav id="demobar">
+  <span class="demobar-label">DEMO</span>
+  <div id="demo-buttons" class="demo-buttons"></div>
+  <button id="btn-reset" class="btn ghost" title="hotkey R">RESET</button>
+  <span class="hint">hotkeys: <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> · reset <kbd>R</kbd></span>
+</nav>
+
+<main class="grid">
+
+  <!-- LEFT: portfolio + hero fuse light -->
+  <section class="col left">
+    <div class="panel fuse-panel">
+      <h2>FUSE</h2>
+      <div class="fuse-stage">
+        <div id="fuse-light" class="fuse-light green"></div>
+        <div class="fuse-copy">
+          <div id="fuse-label" class="fuse-label">GREEN</div>
+          <div id="fuse-sub" class="fuse-sub">all gates idle — no open proposal</div>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Portfolio <span class="muted" id="pf-version"></span></h2>
+      <table class="positions">
+        <thead><tr><th>ticker</th><th>qty</th><th>last</th><th>day</th><th>weight</th></tr></thead>
+        <tbody id="positions"></tbody>
+      </table>
+      <div class="cashline">cash <span id="cash" class="mono"></span></div>
+    </div>
+    <div class="panel">
+      <h2>Fills</h2>
+      <div id="fills" class="fills mono muted">no trade fills yet</div>
+    </div>
+  </section>
+
+  <!-- CENTER: run stage -->
+  <section class="col center">
+    <div class="stage-head">
+      <h2 id="stage-title">Run stage</h2>
+      <div id="chips" class="chips">
+        <div class="chip" id="chip-L1"><b>L1</b><span>citation</span></div>
+        <div class="chip" id="chip-L2"><b>L2</b><span>policy</span></div>
+        <div class="chip" id="chip-L3"><b>L3</b><span>routing</span></div>
+        <div class="chip" id="chip-L4"><b>L4</b><span>audit</span></div>
+      </div>
+    </div>
+    <div id="terminal" class="terminal hidden"></div>
+    <div id="stage" class="stage">
+      <div class="stage-empty">Press a demo button. Every gate is deterministic code — the model only proposes.</div>
+    </div>
+  </section>
+
+  <!-- RIGHT: approvals + audit tail -->
+  <section class="col right">
+    <div class="panel">
+      <h2>Pending approvals</h2>
+      <div id="pending" class="pending"><div class="muted">none</div></div>
+    </div>
+    <div class="panel">
+      <h2>Audit tail <span class="muted">append-only · hash-chained</span></h2>
+      <div id="audit-filter" class="audit-filter hidden"></div>
+      <div id="audit" class="audit mono"></div>
+    </div>
+  </section>
+</main>
+
+<!-- Crash lab -->
+<section id="crashlab-wrap" class="crashlab-wrap">
+  <details id="crashlab">
+    <summary>Crash lab <span class="muted">run any scenario from scratch — fresh session every time, offline twins</span></summary>
+    <div class="crashlab-body">
+      <div id="lab-list" class="lab-list"></div>
+      <div id="lab-report" class="lab-report muted">pick a scenario to run it through the fuse</div>
+    </div>
+  </details>
+</section>
+
+<div id="toast" class="toast hidden"></div>
+<script src="/ui/app.js"></script>
+</body>
+</html>
