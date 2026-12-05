@@ -77,17 +77,19 @@ concerns. Every transition appends an audit event before the next stage starts.
 
 ## Status
 
-- Design of record complete: docs/ARCHITECTURE.md now includes §13 (service
-  layer and virtual lab), from the sol-architect pass, plus the problem-space
-  amendments (freshness gate, full-text materiality, corroboration routing).
-- Foundation merged to main and green: domain types + config + registry,
-  store + ledger (hash-chained audit, CAS approvals, sole fill writer, 34
-  tests), 17 scenarios + fail-closed loader (36 tests). Full gate: 75 passed,
-  0 failed (`04b0c43`).
-- Awaiting operator sign-off on the consolidated decisions (Open items),
-  then the build against §13: ports + twins + lab runner + guardian +
-  routes + UI, with the 17 fixtures migrated to the runtime schema.
-  Kickoff 11:00 ET, submission 16:30 ET, finalist demos 17:00 ET today.
+- Submitted and live: form filed (working project URL points at the Vercel
+  deploy), repo public and green (221/221), demo video published as a GitHub
+  release asset (professional narrated cut, ~2:10).
+- Deploy: zero-build `deno bundle` pipeline (`scripts/build-edge.ts`) served
+  by Vercel's Node runtime with a Node (req,res) adapter; single ~247 kB
+  `api/index.mjs` artifact. Design pass shipped (156px fuse light, 1080p fit).
+- Docs current: docs/VIDEO.md records the video pipeline, verification gates
+  and improvement backlog (`scripts/build-video.sh` re-renders in one
+  command); docs/LIVE-LANE.md maps the live-lane twins and sponsor adapters
+  for the second developer.
+- Finalist demos 17:00 ET: live script in docs/SUBMISSION.md §5 against the
+  hosted deploy; recorded cut is the fallback. Live-lane market adapter needs
+  re-pointing first (public CSV routes now proof-of-work walled).
 
 ## Open items
 
@@ -113,8 +115,13 @@ concerns. Every transition appends an audit event before the next stage starts.
   failure containment, test matrix, 5.5-hour cut list, demo script, judge Q&A,
   §13 service layer and virtual lab (ports, twins, pinning, fault injection,
   lab runner, sponsor adapters), and the drafted-code bug list.
-- [README.md](README.md): project one-liner and status (to be synced at build
-  start).
+- [docs/VIDEO.md](docs/VIDEO.md): the demo video as a pipeline — beat map,
+  build (`scripts/build-video.sh`), verification gates with measured
+  thresholds, publish discipline, and the improvement backlog.
+- [docs/LIVE-LANE.md](docs/LIVE-LANE.md): live-lane map for the second
+  developer — twins and guarantees, sponsor adapters, fail-closed boot
+  matrix, zero-key testing, env enable order.
+- [README.md](README.md): project pitch with the live URL.
 - [AGENTS.md](AGENTS.md): public-repo hard rules (no secrets, no PII), commit
   attribution contract (GitHub noreply author + one AI co-author trailer per
   commit), hackathon submission checklist.
