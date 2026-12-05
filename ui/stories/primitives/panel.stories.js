@@ -43,7 +43,8 @@ export default {
     variant: "panel",
     heading: "Portfolio",
     meta: "v3",
-    body: '<div class="cashline">cash <span class="mono">$12,400.00</span></div>',
+    body:
+      '<div class="cashline">cash <span class="mono">$12,400.00</span></div>',
   },
 };
 
@@ -56,11 +57,16 @@ export const Panel = {
 
 export const PanelWithMeta = {
   name: "Panel with meta",
-  args: { variant: "panel", heading: "Audit tail", meta: "append-only · hash-chained" },
+  args: {
+    variant: "panel",
+    heading: "Audit tail",
+    meta: "append-only · hash-chained",
+  },
   parameters: {
     docs: {
       description: {
-        story: "The heading suffix keeps its sentence case and loses the tracking.",
+        story:
+          "The heading suffix keeps its sentence case and loses the tracking.",
       },
     },
   },
@@ -75,7 +81,8 @@ export const Card = {
   parameters: {
     docs: {
       description: {
-        story: "`.card` — same elevation, `h3` heading, animates in on the stage.",
+        story:
+          "`.card` — same elevation, `h3` heading, animates in on the stage.",
       },
     },
   },

@@ -150,8 +150,16 @@ export const TerminalTones = {
     const wrap = document.createElement("div");
     wrap.innerHTML = [
       ["green", "AUTO_EXECUTED", "stage L3"],
-      ["amber", "PENDING_HUMAN_APPROVAL", "approval apr_0f31c8 · hash 9a41bd22e7c0…"],
-      ["red", "HALLUCINATION_BLOCKED", "failed rules: citation_resolves, quote_match"],
+      [
+        "amber",
+        "PENDING_HUMAN_APPROVAL",
+        "approval apr_0f31c8 · hash 9a41bd22e7c0…",
+      ],
+      [
+        "red",
+        "HALLUCINATION_BLOCKED",
+        "failed rules: citation_resolves, quote_match",
+      ],
       ["dim", "EXPIRED", "approval apr_0f31c8"],
     ].map(([tone, code, detail]) =>
       `<div class="terminal ${tone}">${code}<small>${detail}</small></div>`
@@ -180,7 +188,9 @@ export const Pills = {
     }[tone];
     head.innerHTML = `
       <span class="mono"><b>sc_newsshock_01</b></span>
-      <span class="ok-badge ${ok ? "pass" : "fail"}">${ok ? "PASS" : "FAIL"}</span>
+      <span class="ok-badge ${ok ? "pass" : "fail"}">${
+      ok ? "PASS" : "FAIL"
+    }</span>
       <span class="terminal-pill ${tone}">${code}</span>
       <span class="muted">fresh session · digest 4c71e9a0b533…</span>`;
     return head;
@@ -193,7 +203,8 @@ export const Pills = {
     },
     ok: {
       control: "boolean",
-      description: "`.ok-badge.pass` / `.ok-badge.fail` from the lab report head.",
+      description:
+        "`.ok-badge.pass` / `.ok-badge.fail` from the lab report head.",
     },
   },
   args: { tone: "green", ok: true },

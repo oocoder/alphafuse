@@ -63,7 +63,10 @@ export const Twin = {
 
 export const Row = {
   name: "Badge row (in context)",
-  argTypes: { service: { table: { disable: true } }, provenance: { table: { disable: true } } },
+  argTypes: {
+    service: { table: { disable: true } },
+    provenance: { table: { disable: true } },
+  },
   render: () => {
     const wrap = document.createElement("div");
     wrap.className = "header-right";

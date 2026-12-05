@@ -35,7 +35,9 @@ export default {
 export const Hint = {
   parameters: {
     docs: {
-      description: { story: "`.hint` with three keycaps, as the demobar shows it." },
+      description: {
+        story: "`.hint` with three keycaps, as the demobar shows it.",
+      },
     },
   },
 };
@@ -50,7 +52,10 @@ export const SingleKey = {
 
 export const DemobarHint = {
   name: "Demobar hint (verbatim)",
-  argTypes: { text: { table: { disable: true } }, keys: { table: { disable: true } } },
+  argTypes: {
+    text: { table: { disable: true } },
+    keys: { table: { disable: true } },
+  },
   render: () => {
     const el = document.createElement("span");
     el.className = "hint";
