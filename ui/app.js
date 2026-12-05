@@ -113,7 +113,7 @@ function renderFills() {
   $("fills").innerHTML = fills.length === 0 ? "no trade fills yet" : fills.map((f) => {
     const legs = f.legs.map((l) =>
       `<span class="leg ${l.side}">${l.side.toUpperCase()} ${l.qty} ${l.ticker}</span>`).join("");
-    return `<div class="fill-row"><span class="muted mono">${f.correlationId.split("_")[1] || ""}</span>${legs}
+    return `<div class="fill-row"><span class="muted mono">run ${f.correlationId.split("_")[2] || ""}</span>${legs}
       <span class="muted">cash ${money(f.cashDelta)}</span></div>`;
   }).join("");
 }
@@ -376,6 +376,7 @@ async function runScenario(fixtureId, label) {
     return toast("RUN_BUSY — one guardian mutex, no concurrent runs", "amber");
   }
   const { run, gateTrace, state: snapshot } = json;
+  state = snapshot; // evidence/citation rendering reads state immediately below
 
   // ---- L1 ----
   await sleep(BEAT);
@@ -410,7 +411,7 @@ async function runScenario(fixtureId, label) {
   // ---- L3 ----
   await sleep(BEAT);
   if (gateTrace.L3.status === "human") {
-    setChip("L3", "waiting");
+    setChip("L3", "waiting", "human");
     await sleep(BEAT); // the approval card slides in amber
     renderRouting(gateTrace.L3, snapshot.candidate);
   } else {
@@ -581,7 +582,7 @@ function renderLabReport(r) {
 
 /* ---------------- boot ---------------- */
 
-$("#btn-reset").addEventListener("click", resetSession);
+$("btn-reset").addEventListener("click", resetSession);
 
 window.addEventListener("keydown", (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
