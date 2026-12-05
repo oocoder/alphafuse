@@ -7,18 +7,24 @@
 
 const rule = (r) =>
   `<div class="rule ${r.passed ? "pass" : "fail"}">
-          <span class="dot"></span><span class="rid">${r.id}</span>
+          <span class="dot"></span><span class="rule-main"><span class="rname">${r.name || r.id}</span><span class="rid">${r.id}</span></span>
           <span class="obs">${r.observed}</span><span class="lim">${r.limit}</span>
         </div>`;
 
 const checklist = (rules) =>
   `<div class="col center"><div class="stage"><div class="card">
-      <h3>L2 · policy registry — every rule evaluated, none short-circuited</h3>
+      <h3>L2 · Rules: all of them run every time, even after one fails</h3>
       <div class="rules">${rules.map(rule).join("")}</div>
     </div></div></div>`;
 
 const PASS_ROWS = [
-  { id: "max_trim_pct", observed: "trim 6.0%", limit: "≤ 15.0%", passed: true },
+  {
+    id: "max_trim_pct",
+    name: "Sell at most 15% of a holding",
+    observed: "trim 6.0%",
+    limit: "≤ 15.0%",
+    passed: true,
+  },
   {
     id: "whitelisted_target",
     observed: "target TREASURIES",

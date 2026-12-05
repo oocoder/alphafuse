@@ -292,8 +292,8 @@ kbd {
 @keyframes trip { 40% { transform: scale(1.07); } }
 .fuse-copy { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .fuse-label {
-  font-family: var(--mono); font-size: var(--fs-hero); font-weight: 800; line-height: 1.05;
-  letter-spacing: .14em; margin-right: -.14em; color: var(--tone);
+  font-family: var(--mono); font-size: var(--fs-code); font-weight: 800; line-height: 1.1;
+  letter-spacing: .02em; color: var(--tone); text-wrap: balance;
   text-shadow: 0 0 28px color-mix(in srgb, var(--tone) 45%, transparent);
 }
 .fuse-sub { color: var(--text); font-size: var(--fs-body); line-height: 1.45; margin-top: 8px; max-width: 270px; min-height: 2.9em; text-wrap: balance; }
@@ -405,6 +405,15 @@ body:has(#fuse-light.amber) #chip-L3.waiting { --tone: var(--hold-fg); --tone-bg
   text-shadow: 0 0 20px color-mix(in srgb, var(--tone) 50%, transparent);
   animation: rise var(--motion);
 }
+/* the plain sentence leads; the terminal code sits under it for the technical reader */
+.terminal .verdict-sentence {
+  display: block; font-family: var(--sans); font-size: var(--fs-figure); font-weight: 650;
+  letter-spacing: 0; line-height: 1.3; color: var(--text-hi); text-shadow: none; text-wrap: balance;
+}
+.terminal .verdict-code {
+  display: block; margin-top: var(--space-2); font-size: var(--fs-lead); letter-spacing: .06em;
+}
+.terminal .verdict-link { font-size: var(--fs-body); font-weight: 600; color: var(--accent); white-space: nowrap; }
 .terminal small { display: block; font-size: var(--fs-meta); font-weight: 400; color: var(--dim); margin-top: 4px; letter-spacing: 0; text-shadow: none; }
 /* a fault is not a refusal: same red tone, deliberately different object */
 .terminal.fault { border-style: dashed; border-left-style: solid; }
@@ -466,11 +475,13 @@ body:has(#fuse-light.amber) #chip-L3.waiting { --tone: var(--hold-fg); --tone-bg
 .rule { --tone: var(--pass); display: flex; align-items: center; gap: 9px; min-width: 0; padding: 6px 11px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); }
 .rule:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .rule .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--tone); box-shadow: 0 0 7px color-mix(in srgb, var(--tone) 65%, transparent); }
-.rule .rid { font-family: var(--mono); font-size: var(--fs-meta); color: var(--text-hi); min-width: 164px; }
+.rule .rule-main { display: flex; flex-direction: column; flex: 1.4; min-width: 164px; }
+.rule .rname { font-size: var(--fs-ui); color: var(--text-hi); }
+.rule .rid { font-family: var(--mono); font-size: var(--fs-micro); color: var(--faint); }
 .rule .obs { flex: 1; min-width: 44px; color: var(--dim); font-size: var(--fs-micro); }
 .rule .lim { font-family: var(--mono); font-size: var(--fs-micro); color: var(--faint); text-align: right; min-width: 0; }
 .rule.fail { --tone: var(--fail); border-color: color-mix(in srgb, var(--fail) 65%, var(--panel)); background: color-mix(in srgb, var(--fail) 12%, var(--panel-2)); }
-.rule.fail .rid, .rule.fail .obs { color: var(--fail); }
+.rule.fail .rname, .rule.fail .obs { color: var(--fail); }
 .rule.fail .lim { color: var(--text); }
 
 /* candidate: the notional leads */
@@ -592,6 +603,8 @@ body:has(#fuse-light.amber) #chip-L3.waiting { --tone: var(--hold-fg); --tone-bg
 .lab-btn:hover:not(:disabled), .lab-btn:focus-visible { border-color: var(--accent); background: var(--panel-hi); color: var(--text-hi); }
 .lab-btn:hover:not(:disabled)::after, .lab-btn:focus-visible::after { opacity: 1; transform: none; }
 .lab-btn:disabled { opacity: .5; cursor: default; }
+.lab-btn .lab-name { display: flex; flex-direction: column; min-width: 0; font-family: var(--sans); font-size: var(--fs-ui); }
+.lab-btn .lab-id { font-family: var(--mono); font-size: var(--fs-micro); color: var(--faint); }
 .lab-btn.demo-tag { border-left: 3px solid color-mix(in srgb, var(--accent) 65%, var(--panel)); }
 .lab-report { font-size: var(--fs-body); display: flex; flex-direction: column; gap: 10px; min-width: 0; padding-top: 3px; }
 .lab-report .block { border: 1px solid var(--line); border-radius: var(--radius-in); padding: 10px 12px; background: var(--panel-2); animation: rise var(--motion); }

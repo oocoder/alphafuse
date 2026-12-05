@@ -123,7 +123,7 @@ function evidenceBlock({ variant }) {
   const card = document.createElement("div");
   card.className = "card";
   card.innerHTML =
-    `<h3>L1 · citation grounding — verbatim quotes inside retrieved snippets</h3>
+    `<h3>L1 · Sources: every claim is matched word for word to a published source</h3>
        <div class="evidence">${cards}</div>`;
   return card;
 }

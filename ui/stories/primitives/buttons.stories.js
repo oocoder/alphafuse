@@ -3,7 +3,7 @@
  *
  * Markup is taken from the real sources, not re-derived:
  *   - the reset button is `ui/index.html` line 27:
- *       `<button id="btn-reset" class="btn ghost" title="hotkey R">RESET</button>`
+ *       `<button id="btn-reset" class="btn ghost" title="hotkey R">Start over</button>`
  *   - the demo buttons are what `ui/app.js` `loadDemoButtons()` emits:
  *       `<button class="btn hot" data-fixture="${s.id}">${i + 1} · ${TITLE}</button>`
  * Scenario ids/titles below are synthetic stand-ins for whatever `/api/lab` returns.
@@ -93,7 +93,7 @@ export const DemoBar = {
         <button class="btn hot" data-fixture="demo_guidance">2 · GUIDANCE CUT, AUTO ROUTE</button>
         <button class="btn hot" data-fixture="demo_policy">3 · POLICY BLOCK</button>
       </div>
-      <button id="btn-reset" class="btn ghost" title="hotkey R">RESET</button>
+      <button id="btn-reset" class="btn ghost" title="hotkey R">Start over</button>
       <span class="hint">hotkeys: <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> · reset <kbd>R</kbd></span>`;
     return nav;
   },

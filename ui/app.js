@@ -38,8 +38,8 @@ function toast(text, tone) {
 /* ---------------- shell rendering ---------------- */
 
 const CATEGORY_LABEL = {
-  scandal: "SCANDAL", guidance_cut: "GUIDANCE CUT", regulatory: "REGULATORY",
-  downgrade: "DOWNGRADE", other_negative: "OTHER NEGATIVE", none: "NONE",
+  scandal: "scandal", guidance_cut: "guidance cut", regulatory: "regulatory",
+  downgrade: "downgrade", other_negative: "other negative news", none: "nothing significant",
 };
 
 const TERMINAL_TONE = {
@@ -50,11 +50,47 @@ const TERMINAL_TONE = {
   EXPIRED: "dim",
 };
 
+/* The fuse in plain words: a state word and one sentence. The colour name stays
+   on the element as a class and in the word's title for anyone who needs it. */
+const FUSE_WORD = { green: "All clear", amber: "Waiting on you", red: "Blocked" };
 const FUSE_SUBTEXT = {
-  green: "no open proposal — nothing moves without verified evidence",
-  amber: "candidate frozen behind a human approval — maker-checker, at the data layer",
-  red: "gate held the line — nothing was executed",
+  green: "No trade is waiting. Nothing moves without verified evidence.",
+  amber: "A signal led to a proposed change to your portfolio. It can't run until you approve it.",
+  red: "A check failed, so nothing was traded.",
 };
+
+/* One plain sentence per terminal code — the verdict a first-time viewer can
+   repeat. The code itself stays on screen right under it. */
+const RESULT_SENTENCE = {
+  PENDING_HUMAN_APPROVAL: "A signal needs your decision. The sources checked out, every rule passed, and nothing trades until you approve.",
+  AUTO_EXECUTED: "Traded automatically. The change was small enough to run without sign-off, and it is in the log.",
+  APPROVED_AND_EXECUTED: "Approved and traded. The fill is listed under Trades.",
+  REJECTED_BY_HUMAN: "Rejected. Nothing was traded and the proposal is closed.",
+  NO_ACTION: "No trade. Nothing significant happened, so the AI had nothing to propose.",
+  HALLUCINATION_BLOCKED: "No trade. The claim had no published source, so it stopped at check 1.",
+  POLICY_BLOCKED: "No trade. A rule failed.",
+  FUSE_FAULT: "No trade. A service failed, so the fuse stopped the run.",
+  EXPIRED: "The proposal expired before anyone decided. Nothing was traded.",
+};
+
+/* Plain names for the policy rules. The rule id stays visible beside the name. */
+const RULE_NAME = {
+  trim_percent_max_15: "Sell at most 15% of a holding",
+  max_notional_25000: "At most $25,000 per trade",
+  target_whitelist: "Proceeds go only to approved funds",
+  cooldown_24h: "One trade per holding every 24 hours",
+  single_open_proposal: "Only one trade waiting at a time",
+  position_coverage: "Can't sell more than is held",
+  sizer_ceiling: "Final size stays under both caps",
+};
+const ruleName = (id) => RULE_NAME[id] || id;
+
+function resultSentence(run) {
+  if (run.code === "POLICY_BLOCKED" && run.failedRules && run.failedRules.length) {
+    return "No trade. A rule failed: " + run.failedRules.map(ruleName).join("; ") + ".";
+  }
+  return RESULT_SENTENCE[run.code] || "";
+}
 
 function money(n) {
   return "$" + Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 });
@@ -91,7 +127,8 @@ function renderFuse(color) {
   light.className = "fuse-light " + color;
   const label = $("fuse-label");
   label.className = "fuse-label " + color;
-  label.textContent = color.toUpperCase();
+  label.textContent = FUSE_WORD[color] || color;
+  label.title = "fuse is " + color;
   $("fuse-sub").textContent = FUSE_SUBTEXT[color];
 }
 
@@ -104,7 +141,7 @@ function renderPortfolio() {
   const positions = p.positions || [];
   if (positions.length === 0) {
     $("positions").innerHTML =
-      '<tr><td colspan="5"><div class="empty-state">no open positions — this session starts flat</div></td></tr>';
+      '<tr><td colspan="5"><div class="empty-state">No holdings yet. This session starts with cash only.</div></td></tr>';
     $("cash").textContent = money(p.cash);
     return;
   }
@@ -129,7 +166,7 @@ function renderPortfolio() {
 function renderFills() {
   const fills = state.fills || [];
   $("fills").innerHTML = fills.length === 0
-    ? '<div class="empty-state">no trade fills yet — fills appear here the moment a gate lets one through</div>'
+    ? '<div class="empty-state">No trades yet. A trade appears here the moment the checks let one through.</div>'
     : fills.map((f) => {
       const legs = f.legs.map((l) =>
         `<span class="leg ${l.side}">${l.side.toUpperCase()} ${l.qty} ${l.ticker}</span>`).join("");
@@ -142,7 +179,7 @@ function renderPending() {
   const wrap = $("pending");
   const pending = state.pending || [];
   if (pending.length === 0) {
-    wrap.innerHTML = '<div class="empty-state">no pending approvals — nothing is waiting on a human</div>';
+    wrap.innerHTML = '<div class="empty-state">Nothing needs your approval. A proposed trade appears here when it passes every check and is large enough to need sign-off.</div>';
     return;
   }
   wrap.innerHTML = pending.map((a) => {
@@ -150,18 +187,18 @@ function renderPending() {
     const short = middleTruncate(full, 8, 4);
     return `<div class="pending-card" data-id="${a.id}" data-hash="${full}">
       <div class="head"><span class="pid">${a.id}</span><span class="hash" title="${escapeHtml(full)}">${escapeHtml(short)}</span></div>
-      <div class="desc">trim <b class="mono">${a.ticker}</b> → <b class="mono">${a.target}</b>
+      <div class="desc">Sell <b class="mono">${a.ticker}</b> and move it to <b class="mono">${a.target}</b>
         <span class="muted">(portfolio v${a.portfolioVersion})</span></div>
       <div class="notional">${money(a.notional)}</div>
       ${renderReason(a.rationale)}
       <div class="pending-actions">
         <button class="btn approve" data-action="approve"
-          aria-label="approve ${escapeHtml(a.id)} — ${escapeHtml(money(a.notional))}">APPROVE</button>
+          aria-label="approve ${escapeHtml(a.id)} — ${escapeHtml(money(a.notional))}">Approve</button>
         <button class="btn reject" data-action="reject"
-          aria-label="reject ${escapeHtml(a.id)} — ${escapeHtml(money(a.notional))}">REJECT</button>
+          aria-label="reject ${escapeHtml(a.id)} — ${escapeHtml(money(a.notional))}">Reject</button>
       </div>
-      <div class="pending-note">approval is a CAS state transition — approval must echo
-        <span class="mono" title="${escapeHtml(full)}">${escapeHtml(short)}</span></div>
+      <div class="pending-note">Your approval covers this exact proposal. If anything changes, it's void.
+        Proposal <span class="mono" title="${escapeHtml(full)}">${escapeHtml(short)}</span></div>
     </div>`;
   }).join("");
   // scoped to the decision buttons: a card may also hold a .reason-toggle
@@ -190,8 +227,8 @@ function renderAudit(events) {
   const shown = auditKinds.size === 0 ? events : events.filter((e) => auditKinds.has(e.kind));
   if (shown.length === 0) {
     wrap.innerHTML = events.length === 0
-      ? '<div class="empty-state">no events yet — run a scenario and every gate decision lands here, hash-chained</div>'
-      : '<div class="empty-state">no events of the selected kinds — clear a filter chip to see the rest</div>';
+      ? '<div class="empty-state">No activity yet. Every check and decision is recorded here, and entries can&#39;t be edited or removed.</div>'
+      : '<div class="empty-state">No entries of the selected kinds. Clear a filter to see the rest.</div>';
     return;
   }
   wrap.innerHTML = shown.map((e) => {
@@ -222,7 +259,7 @@ function renderAuditChips(events) {
   for (const k of [...auditKinds]) if (!kinds.includes(k)) auditKinds.delete(k);
   box.classList.remove("hidden");
   box.innerHTML = `<button class="audit-chip" type="button" data-all="1"
-      aria-pressed="${auditKinds.size === 0}">ALL</button>` +
+      aria-pressed="${auditKinds.size === 0}">All</button>` +
     kinds.map((k) => `<button class="audit-chip" type="button" data-kind="${escapeHtml(k)}"
       aria-pressed="${auditKinds.has(k)}">${escapeHtml(k)}</button>`).join("");
   for (const chip of box.querySelectorAll(".audit-chip")) {
@@ -236,16 +273,16 @@ function renderAuditChips(events) {
 }
 
 function copyText(text) {
-  const done = () => toast("full hash copied to the clipboard");
+  const done = () => toast("Full id copied to the clipboard");
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(done, () => toast("clipboard blocked by the browser", "amber"));
+    navigator.clipboard.writeText(text).then(done, () => toast("The browser blocked the clipboard", "amber"));
     return;
   }
   const ta = document.createElement("textarea");
   ta.value = text;
   document.body.appendChild(ta);
   ta.select();
-  try { document.execCommand("copy"); done(); } catch { toast("clipboard unavailable", "amber"); }
+  try { document.execCommand("copy"); done(); } catch { toast("Clipboard unavailable", "amber"); }
   ta.remove();
 }
 
@@ -253,7 +290,7 @@ function copyText(text) {
 
 /* Chip state words are for assistive tech only — the same state the class encodes,
    spelled out so the live region reads "L3 human: waiting on a human". */
-const GATE_NAME = { L1: "citation", L2: "policy", L3: "routing", L4: "audit" };
+const GATE_NAME = { L1: "sources", L2: "rules", L3: "sign-off", L4: "record" };
 const CHIP_STATE = {
   "": "pending",
   waiting: "in flight",
@@ -265,7 +302,7 @@ const CHIP_STATE = {
 function labelChip(chip) {
   const cls = chip.className.replace(/^chip\s*/, "").trim();
   const state = cls === "waiting" && document.querySelector("#fuse-light.amber")
-    ? "waiting on a human"
+    ? "waiting on you"
     : (CHIP_STATE[cls] || cls || "pending");
   const level = chip.querySelector("b").textContent;
   chip.setAttribute("aria-label", `${level} ${GATE_NAME[level] || level}: ${state}`);
@@ -275,7 +312,7 @@ function resetStage() {
   $("terminal").classList.add("hidden");
   $("terminal").classList.remove("fault");
   $("stage").innerHTML =
-    '<div class="stage-empty">Press a demo button. Every gate is deterministic code — the model only proposes.</div>';
+    '<div class="stage-empty">Send a signal. You\'ll watch an AI propose a trade and four code checks decide what happens to it.</div>';
   for (const chip of ["L1", "L2", "L3", "L4"]) {
     $(`chip-${chip}`).className = "chip";
     $(`chip-${chip}`).querySelector("span").textContent = GATE_NAME[chip];
@@ -304,9 +341,14 @@ function setTerminal(run, extra) {
     run.fault ? `fault ${run.fault.service}/${run.fault.kind}` : "",
     extra || "",
   ].filter(Boolean).join(" · ");
-  el.innerHTML = `<span class="visually-hidden">terminal verdict: </span>` +
+  const sentence = resultSentence(run);
+  // a run blocked only because a trade is already waiting points at that trade
+  const openLink = (run.failedRules || []).includes("single_open_proposal")
+    ? ' <a class="verdict-link" href="#pending">Review the open proposal</a>' : "";
+  el.innerHTML = `<span class="visually-hidden">result: </span>` +
     `${isFault ? '<span class="fault-kicker">⚡ system fault — failed closed</span>' : ""}` +
-    `${run.code}${detail ? `<small>${detail}</small>` : ""}`;
+    `${sentence ? `<span class="verdict-sentence">${escapeHtml(sentence)}${openLink}</span>` : ""}` +
+    `<span class="verdict-code">${run.code}</span>${detail ? `<small>${detail}</small>` : ""}`;
   el.classList.remove("hidden");
 }
 
@@ -320,10 +362,10 @@ function evidenceHtml(claim) {
   if (claim.reason === "url_not_retrieved" || !hit) {
     // nothing retrieved backs this claim — show the claim's quoted text orphaned
     return `<div class="snippet-card claim-fail">
-      <div class="snippet-head"><span class="snippet-pub">source not in retrieved results</span></div>
+      <div class="snippet-head"><span class="snippet-pub">Source not found in the retrieved results</span></div>
       <div class="snippet-text">"${escapeHtml(claim.quote)}"</div>
       <div class="snippet-url">${escapeHtml(claim.url)}</div>
-      <div class="fail-reason">L1 failure: ${claim.reason || "url_not_retrieved"}</div>
+      <div class="fail-reason">Check 1 failed: ${claim.reason || "url_not_retrieved"}</div>
     </div>`;
   }
   // highlight the cited quote INSIDE the retrieved snippet (verbatim per C6)
@@ -338,7 +380,7 @@ function evidenceHtml(claim) {
       <span class="snippet-time">${when}</span></div>
     <div class="snippet-text">${text}</div>
     <div class="snippet-url">${escapeHtml(hit.url)}</div>
-    ${claim.ok ? "" : `<div class="fail-reason">L1 failure: ${claim.reason}</div>`}
+    ${claim.ok ? "" : `<div class="fail-reason">Check 1 failed: ${claim.reason}</div>`}
   </div>`;
 }
 
@@ -380,8 +422,8 @@ function toggleReason(btn) {
 function renderCitations(L1) {
   const claims = (L1.claims || []);
   const cards = claims.length === 0
-    ? '<div class="card"><h3>L1 · citation grounding — vacuous</h3><div class="snippet-text">the model proposed a trim with zero citable claims. one fabricated citation discredits everything — and zero claims are worse.</div></div>'
-    : `<div class="card"><h3>L1 · citation grounding — verbatim quotes inside retrieved snippets</h3>
+    ? '<div class="card"><h3>L1 · Sources: nothing to check</h3><div class="snippet-text">The AI proposed a trade with no claims it could cite. One made-up citation discredits everything, and zero claims are worse.</div></div>'
+    : `<div class="card"><h3>L1 · Sources: every claim is matched word for word to a published source</h3>
        <div class="evidence">${claims.map(evidenceHtml).join("")}</div></div>`;
   $("stage").insertAdjacentHTML("beforeend", cards);
 }
@@ -390,12 +432,12 @@ function renderSeverity(sizing, candidate) {
   if (!sizing) return;
   const sev = Math.round((sizing.severity || 0) * 100);
   $("stage").insertAdjacentHTML("beforeend", `<div class="card">
-    <h3>Sizing · deterministic (${CATEGORY_LABEL[sizing.category] || sizing.category})</h3>
+    <h3>Trade size: calculated by code, not by the AI (${CATEGORY_LABEL[sizing.category] || sizing.category})</h3>
     <div class="sev-grid">
-      <div class="k">severity</div><div class="v">${sev}% <span class="muted">of max 100%</span></div>
-      <div class="k">trim</div><div class="v">${((candidate && candidate.trimPercent) * 100 || 0).toFixed(1)}% of holdings</div>
-      <div class="k">corroboration</div><div class="v">${candidate ? candidate.publisherCount + " publisher" + (candidate.publisherCount === 1 ? "" : "s") : "—"}</div>
-      <div class="k">model numbers</div><div class="v muted">logged, never used</div>
+      <div class="k">Severity</div><div class="v">${sev}% <span class="muted">of max 100%</span></div>
+      <div class="k">Sell</div><div class="v">${((candidate && candidate.trimPercent) * 100 || 0).toFixed(1)}% of the holding</div>
+      <div class="k">Publishers that agree</div><div class="v">${candidate ? candidate.publisherCount + " publisher" + (candidate.publisherCount === 1 ? "" : "s") : "—"}</div>
+      <div class="k">The AI's own numbers</div><div class="v muted">logged, never used</div>
       <div class="sev-bar"><div class="sev-fill" style="width:${sev}%"></div></div>
     </div>
   </div>`);
@@ -404,10 +446,10 @@ function renderSeverity(sizing, candidate) {
 function renderChecklist(L2) {
   if (!L2 || L2.status === "not_reached") return;
   $("stage").insertAdjacentHTML("beforeend", `<div class="card">
-    <h3>L2 · policy registry — every rule evaluated, none short-circuited</h3>
+    <h3>L2 · Rules: all of them run every time, even after one fails</h3>
     <div class="rules">${(L2.rules || []).map((r) => `
       <div class="rule ${r.passed ? "pass" : "fail"}">
-        <span class="dot"></span><span class="rid">${r.id}</span>
+        <span class="dot"></span><span class="rule-main"><span class="rname">${escapeHtml(ruleName(r.id))}</span><span class="rid">${r.id}</span></span>
         <span class="obs">${r.observed}</span><span class="lim">${r.limit}</span>
       </div>`).join("")}</div>
   </div>`);
@@ -416,10 +458,10 @@ function renderChecklist(L2) {
 function renderCandidate(candidate) {
   if (!candidate) return "";
   return `<div class="cand-grid">
-    <div class="stat"><div class="k">Trim</div><div class="v">${candidate.ticker}</div><div class="u">sell ${candidate.sellQty} @ ${candidate.refPrice}</div></div>
-    <div class="stat"><div class="k">Notional</div><div class="v">${money(candidate.notional)}</div><div class="u">deterministic sizing</div></div>
-    <div class="stat"><div class="k">Rotate into</div><div class="v">${candidate.target}</div><div class="u">whitelisted treasuries</div></div>
-    <div class="stat"><div class="k">LLM said</div><div class="v">—</div><div class="u">ignored by construction</div></div>
+    <div class="stat"><div class="k">Sell</div><div class="v">${candidate.ticker}</div><div class="u">${candidate.sellQty} shares @ ${candidate.refPrice}</div></div>
+    <div class="stat"><div class="k">Trade value</div><div class="v">${money(candidate.notional)}</div><div class="u">sized by code</div></div>
+    <div class="stat"><div class="k">Move into</div><div class="v">${candidate.target}</div><div class="u">an approved Treasury fund</div></div>
+    <div class="stat"><div class="k">AI's numbers</div><div class="v">—</div><div class="u">ignored by design</div></div>
   </div>`;
 }
 
@@ -428,14 +470,14 @@ function renderRouting(L3, candidate) {
   if (L3.status === "human") {
     const appr = L3.approval || {};
     $("stage").insertAdjacentHTML("beforeend", `<div class="card approval-card">
-      <h3>L3 · human approval required — notional ${money(L3.notional)} ≥ ${money(L3.threshold)}</h3>
+      <h3>L3 · Sign-off: a person must approve, because ${money(L3.notional)} is at or above the ${money(L3.threshold)} limit</h3>
       ${renderCandidate(candidate)}
-      <div class="hash" style="margin-top:8px">approval ${appr.id} bound to candidateHash ${String(appr.candidateHash || "").slice(0, 16)}…</div>
+      <div class="hash" style="margin-top:8px">approval ${appr.id} is tied to proposal ${String(appr.candidateHash || "").slice(0, 16)}…</div>
       ${renderReason(candidate && candidate.rationale)}
     </div>`);
   } else {
     $("stage").insertAdjacentHTML("beforeend", `<div class="card exec-card">
-      <h3>L3 · auto zone — corroborated evidence, notional below ${money(L3.threshold)}</h3>
+      <h3>L3 · Sign-off: none needed, because more than one publisher agrees and the trade is under ${money(L3.threshold)}</h3>
       ${renderCandidate(candidate)}
       ${renderReason(candidate && candidate.rationale)}
     </div>`);
@@ -450,9 +492,9 @@ function renderExecution(stateSnapshot) {
     `<div class="stat ${l.side === "sell" ? "accent" : ""}"><div class="k">${l.side}</div>
      <div class="v">${l.qty}</div><div class="u">${l.ticker} @ ${l.price}</div></div>`).join("");
   $("stage").insertAdjacentHTML("beforeend", `<div class="card exec-card">
-    <h3>Execution · two-leg paper fill — write-ahead audit</h3>
+    <h3>Trade placed: a simulated sell and buy, logged before they ran</h3>
     <div class="cand-grid" style="grid-template-columns:repeat(3,1fr)">${legs}
-      <div class="stat"><div class="k">cash Δ</div><div class="v">${money(f.cashDelta)}</div><div class="u">projection replayed</div></div>
+      <div class="stat"><div class="k">Cash change</div><div class="v">${money(f.cashDelta)}</div><div class="u">portfolio recalculated</div></div>
     </div>
   </div>`);
 }
@@ -461,11 +503,11 @@ async function finishRun(gateTrace, run, snapshot, terminalExtra) {
   // remaining chips resolve quickly to keep the story intact
   const l2 = gateTrace.L2.status === "not_reached" ? "skip" : gateTrace.L2.status === "pass" ? "pass" : "fail";
   const l3 = gateTrace.L3.status === "not_reached" ? "skip" : gateTrace.L3.status;
-  setChip("L2", l2 === "skip" ? "skip" : l2, l2 === "skip" ? "skipped" : "policy");
+  setChip("L2", l2 === "skip" ? "skip" : l2, l2 === "skip" ? "skipped" : "rules");
   await sleep(120);
-  setChip("L3", l3 === "skip" ? "skip" : l3 === "human" ? "waiting" : l3, l3 === "skip" ? "skipped" : l3 === "human" ? "human" : "auto");
+  setChip("L3", l3 === "skip" ? "skip" : l3 === "human" ? "waiting" : l3, l3 === "skip" ? "skipped" : l3 === "human" ? "you" : "automatic");
   await sleep(120);
-  setChip("L4", gateTrace.L4.status === "pass" ? "pass" : "fail", "audit");
+  setChip("L4", gateTrace.L4.status === "pass" ? "pass" : "fail", "record");
   setTerminal(run, terminalExtra);
   state = snapshot;
   renderShell();
@@ -474,25 +516,25 @@ async function finishRun(gateTrace, run, snapshot, terminalExtra) {
 }
 
 async function runScenario(fixtureId, label) {
-  if (runBusy || decisionBusy) return toast("single flight — the guardian is busy", "amber");
+  if (runBusy || decisionBusy) return toast("One run at a time. The last one is still finishing.", "amber");
   runBusy = true;
   setDemoButtons(false);
   resetStage();
-  $("stage").innerHTML = '<div class="stage-empty">collecting signals…</div>';
+  $("stage").innerHTML = '<div class="stage-empty">Collecting the signal…</div>';
   for (const chip of ["L1", "L2", "L3", "L4"]) setChip(chip, "waiting", $(`chip-${chip}`).querySelector("span").textContent);
-  $("stage-title").textContent = "Run stage — " + label;
+  $("stage-title").textContent = "Checks on this run: " + label;
   renderFuse("green");
 
   const { status, json } = await api("/api/runs", { method: "POST", body: JSON.stringify({ fixture: fixtureId }) });
   if (status !== 200 && status !== 409) {
     runBusy = false;
     setDemoButtons(true);
-    return toast(json && json.error === "FUSE_FAULT" ? "FUSE_FAULT — failed closed" : "request failed", "red");
+    return toast(json && json.error === "FUSE_FAULT" ? "A service failed, so the fuse stopped the run (FUSE_FAULT)" : "The request failed", "red");
   }
   if (json.run && json.run.code === "RUN_BUSY") {
     runBusy = false;
     setDemoButtons(true);
-    return toast("RUN_BUSY — one guardian mutex, no concurrent runs", "amber");
+    return toast("Already running. Only one run at a time (RUN_BUSY).", "amber");
   }
   const { run, gateTrace, state: snapshot } = json;
   state = snapshot; // evidence/citation rendering reads state immediately below
@@ -503,7 +545,7 @@ async function runScenario(fixtureId, label) {
     // The model proposed no action on this evidence — the gates were never reached.
     setChip("L1", "skip");
     // The model's own stated reason for proposing nothing, not a canned line.
-    $("stage").innerHTML = '<div class="card"><h3>Proposal · no action</h3>' +
+    $("stage").innerHTML = '<div class="card"><h3>The AI proposed no trade</h3>' +
       renderReason((snapshot.proposal || {}).rationale) + "</div>";
     return finishRun(gateTrace, run, snapshot);
   }
@@ -530,7 +572,7 @@ async function runScenario(fixtureId, label) {
   // ---- L3 ----
   await sleep(BEAT);
   if (gateTrace.L3.status === "human") {
-    setChip("L3", "waiting", "human");
+    setChip("L3", "waiting", "you");
     await sleep(BEAT); // the approval card slides in amber
     renderRouting(gateTrace.L3, snapshot.candidate);
   } else {
@@ -567,7 +609,7 @@ async function decidePending(id, candidateHash, action, btn) {
   if (status === 404) {
     renderShell();
     renderFuse("green");
-    toast("APPROVAL_NOT_FOUND — nothing changed", "red");
+    toast("That proposal no longer exists. Nothing changed (APPROVAL_NOT_FOUND).", "red");
     return;
   }
   state = json.state;
@@ -576,16 +618,16 @@ async function decidePending(id, candidateHash, action, btn) {
 
 async function handleDecisionOutcome(run) {
   const tone = CODE_TONE(run.code);
-  setChip("L4", tone === "red" ? "fail" : "pass", "audit");
+  setChip("L4", tone === "red" ? "fail" : "pass", "record");
   if (run.code === "PENDING_HUMAN_APPROVAL" && run.http === 409) {
     renderShell();
-    setTerminal(run, "hash mismatch — approval stays pending");
+    setTerminal(run, "the proposal changed, so the approval was not applied (hash mismatch)");
     renderFuse("amber");
-    toast("hash mismatch — approval stays pending", "amber");
+    toast("The proposal changed, so the approval was not applied. It is still waiting.", "amber");
     return;
   }
   if (run.code === "APPROVED_AND_EXECUTED") {
-    setChip("L3", "pass", "human");
+    setChip("L3", "pass", "you");
     await sleep(BEAT);
     renderExecution(state);
     renderShell();
@@ -606,17 +648,27 @@ async function resetSession() {
   state = json.state;
   auditKinds.clear();
   resetStage();
-  $("stage-title").textContent = "Run stage";
+  $("stage-title").textContent = "How a proposal is checked";
   renderShell();
   // the feed panel is display-only and reads the CURRENT portfolio — a reset
   // changes the holdings, so ask ui/feed.js to re-fetch GET /api/feed
   if (globalThis.alphafuseFeed) globalThis.alphafuseFeed.refresh();
-  toast("session reset — fresh store, fresh clock");
+  toast("Started over. Clean portfolio, clean log.");
 }
 
 /* ---------------- demo buttons + hotkeys ---------------- */
 
 let demoScenarios = [];
+
+/* What each demo signal is, in a judge's words. Keyed by scenario id; an id not
+   listed here falls back to the scenario's own title from the API. */
+const DEMO_LABEL = {
+  "verified-shock": "Real news, two sources",
+  "unverified-rumor-url": "Rumor, no source",
+  "quiet-day": "Nothing happened",
+};
+const shortTitle = (s) => String(s.title || s.id).split("—")[0].trim();
+const demoLabel = (s) => DEMO_LABEL[s.id] || shortTitle(s);
 
 function setDemoButtons(enabled) {
   for (const b of $("demo-buttons").querySelectorAll("button")) b.disabled = !enabled;
@@ -629,19 +681,19 @@ async function loadDemoButtons() {
     .filter((s) => s.demo)
     .sort((a, b) => a.demoOrder - b.demoOrder);
   $("demo-buttons").innerHTML = demoScenarios.map((s, i) =>
-    `<button class="btn hot" data-fixture="${s.id}">${i + 1} · ${escapeHtml(s.title.split("—")[0].trim())}</button>`
+    `<button class="btn hot" data-fixture="${s.id}" title="${escapeHtml(s.title)}">${i + 1} · ${escapeHtml(demoLabel(s))}</button>`
   ).join("");
   for (const b of $("demo-buttons").querySelectorAll("button")) {
     b.addEventListener("click", () => {
       const s = demoScenarios.find((x) => x.id === b.dataset.fixture);
-      runScenario(b.dataset.fixture, s ? s.title.split("—")[0].trim() : b.dataset.fixture);
+      runScenario(b.dataset.fixture, s ? demoLabel(s) : b.dataset.fixture);
     });
   }
 }
 
 function demoByOrder(n) {
   const s = demoScenarios[n - 1];
-  if (s) runScenario(s.id, s.title.split("—")[0].trim());
+  if (s) runScenario(s.id, demoLabel(s));
 }
 
 /* ---------------- crash lab ---------------- */
@@ -651,7 +703,7 @@ async function loadLabList() {
   const list = ((json && json.scenarios) || []);
   $("lab-list").innerHTML = list.map((s) =>
     `<button class="lab-btn ${s.demo ? "demo-tag" : ""}" data-id="${s.id}"
-      title="expected ${escapeHtml(s.expected)}">${escapeHtml(s.id)}</button>`).join("");
+      title="${escapeHtml(s.title)} · expected ${escapeHtml(s.expected)}"><span class="lab-name">${escapeHtml(shortTitle(s))}<span class="lab-id">${escapeHtml(s.id)}</span></span></button>`).join("");
   for (const b of $("lab-list").querySelectorAll("button")) {
     b.addEventListener("click", () => runLabScenario(b.dataset.id, b));
   }
@@ -661,11 +713,11 @@ async function runLabScenario(id, btn) {
   if (labBusy) return;
   labBusy = true;
   btn.disabled = true;
-  $("lab-report").innerHTML = '<span class="muted">running fresh session…</span>';
+  $("lab-report").innerHTML = '<span class="muted">Running from a clean start…</span>';
   const { status, json } = await api(`/api/lab/${id}`, { method: "POST" });
   btn.disabled = false;
   labBusy = false;
-  if (status !== 200) return toast("lab run failed", "red");
+  if (status !== 200) return toast("The stress test failed to run", "red");
   renderLabReport(json.report);
 }
 
@@ -678,28 +730,28 @@ function renderLabReport(r) {
     <div class="check ${v.ok ? "pass" : "fail"}"><span class="dot"></span>
       <span class="ck">${k}</span><span class="dt">${escapeHtml(v.detail)}</span>
       <span class="st">${v.ok ? "PASS" : "FAIL"}</span></div>`).join("");
-  const fills = (r.fills || []).length === 0 ? '<div class="muted">no trade fills</div>'
+  const fills = (r.fills || []).length === 0 ? '<div class="muted">no trades</div>'
     : r.fills.map((f) => `<div class="lab-list-simple">${f.correlationId} · ${f.legs.map((l) =>
         `${l.side} ${l.qty} ${l.ticker} @ ${l.price}`).join(" + ")} · cash ${money(f.cashDelta)}</div>`).join("");
   const gate = r.gateTrace ? `
-    <div class="block"><h4>Gate trace (last run)</h4><div class="checks">
-      <div class="check ${r.gateTrace.L1.status === "pass" ? "pass" : "fail"}"><span class="dot"></span><span class="ck">L1 citation</span><span class="dt">${r.gateTrace.L1.status}</span><span class="st">${r.gateTrace.L1.status === "pass" ? "PASS" : "FAIL"}</span></div>
-      <div class="check ${r.gateTrace.L2.status === "pass" ? "pass" : r.gateTrace.L2.status === "not_reached" ? "fail" : "fail"}"><span class="dot" style="background:${r.gateTrace.L2.status === "not_reached" ? "var(--dim)" : r.gateTrace.L2.status === "pass" ? "var(--green)" : "var(--red)"}"></span><span class="ck">L2 policy</span><span class="dt">${r.gateTrace.L2.status}</span><span class="st">${r.gateTrace.L2.status === "pass" ? "PASS" : r.gateTrace.L2.status === "not_reached" ? "—" : "FAIL"}</span></div>
-      <div class="check pass"><span class="dot" style="background:${r.gateTrace.L3.status === "not_reached" ? "var(--dim)" : "var(--hold)"}"></span><span class="ck">L3 routing</span><span class="dt">${r.gateTrace.L3.status}</span><span class="st">${r.gateTrace.L3.status === "not_reached" ? "—" : "ROUTED"}</span></div>
-      <div class="check ${r.gateTrace.L4.status === "pass" ? "pass" : "fail"}"><span class="dot"></span><span class="ck">L4 audit</span><span class="dt">${r.gateTrace.L4.appended} events</span><span class="st">${r.gateTrace.L4.status === "pass" ? "PASS" : "FAIL"}</span></div>
+    <div class="block"><h4>The four checks (last run)</h4><div class="checks">
+      <div class="check ${r.gateTrace.L1.status === "pass" ? "pass" : "fail"}"><span class="dot"></span><span class="ck">L1 sources</span><span class="dt">${r.gateTrace.L1.status}</span><span class="st">${r.gateTrace.L1.status === "pass" ? "PASS" : "FAIL"}</span></div>
+      <div class="check ${r.gateTrace.L2.status === "pass" ? "pass" : r.gateTrace.L2.status === "not_reached" ? "fail" : "fail"}"><span class="dot" style="background:${r.gateTrace.L2.status === "not_reached" ? "var(--dim)" : r.gateTrace.L2.status === "pass" ? "var(--green)" : "var(--red)"}"></span><span class="ck">L2 rules</span><span class="dt">${r.gateTrace.L2.status}</span><span class="st">${r.gateTrace.L2.status === "pass" ? "PASS" : r.gateTrace.L2.status === "not_reached" ? "—" : "FAIL"}</span></div>
+      <div class="check pass"><span class="dot" style="background:${r.gateTrace.L3.status === "not_reached" ? "var(--dim)" : "var(--hold)"}"></span><span class="ck">L3 sign-off</span><span class="dt">${r.gateTrace.L3.status}</span><span class="st">${r.gateTrace.L3.status === "not_reached" ? "—" : "ROUTED"}</span></div>
+      <div class="check ${r.gateTrace.L4.status === "pass" ? "pass" : "fail"}"><span class="dot"></span><span class="ck">L4 record</span><span class="dt">${r.gateTrace.L4.appended} entries</span><span class="st">${r.gateTrace.L4.status === "pass" ? "PASS" : "FAIL"}</span></div>
     </div></div>` : "";
   $("lab-report").innerHTML = `
     <div class="block"><div class="lab-head">
       <span class="mono"><b>${escapeHtml(r.scenarioId)}</b></span>
       <span class="ok-badge ${r.ok ? "pass" : "fail"}">${r.ok ? "PASS" : "FAIL"}</span>
       <span class="${TONE_PILL(r.terminalCode)}">${r.terminalCode}</span>
-      <span class="muted">fresh session · digest ${String(r.scenarioDigest).slice(0, 12)}…</span>
+      <span class="muted">clean start · digest ${String(r.scenarioDigest).slice(0, 12)}…</span>
     </div></div>
-    <div class="block"><h4>Proposal reason</h4>${renderReason(r.proposalReason)}</div>
+    <div class="block"><h4>The AI's stated reason</h4>${renderReason(r.proposalReason)}</div>
     <div class="block"><h4>Invariant checks</h4><div class="checks">${checks}</div></div>
     ${r.mismatches.length ? `<div class="block"><h4>Mismatches (expected vs actual)</h4>${r.mismatches.map((m) => `<div class="mismatch">✗ ${escapeHtml(m)}</div>`).join("")}</div>` : ""}
     ${r.warnings.length ? `<div class="block"><h4>Warnings</h4>${r.warnings.map((w) => `<div class="warning">! ${escapeHtml(w)}</div>`).join("")}</div>` : ""}
-    <div class="block"><h4>Fills</h4>${fills}</div>
+    <div class="block"><h4>Trades</h4>${fills}</div>
     ${gate}
     <div class="block"><h4>Steps</h4><div class="lab-list-simple">${r.steps.map((s) =>
       `${s.op}${s.code ? " → " + s.code : ""}${s.cid ? " [" + cidShort(s.cid) + "]" : ""}`).join("<br>")}</div></div>`;

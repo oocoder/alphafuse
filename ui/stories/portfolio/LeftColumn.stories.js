@@ -96,7 +96,7 @@ export const PositionsEmpty = {
   name: "Positions — empty",
   render: () =>
     positionsPanel(
-      '<tr><td colspan="5"><div class="empty-state">no open positions — this session starts flat</div></td></tr>',
+      '<tr><td colspan="5"><div class="empty-state">No holdings yet. This session starts with cash only.</div></td></tr>',
     ),
 };
 
@@ -129,6 +129,6 @@ export const FillsEmpty = {
   name: "Fills — empty",
   render: () =>
     fillsPanel(
-      '<div class="empty-state">no trade fills yet — fills appear here the moment a gate lets one through</div>',
+      '<div class="empty-state">No trades yet. A trade appears here the moment the checks let one through.</div>',
     ),
 };

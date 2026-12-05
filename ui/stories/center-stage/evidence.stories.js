@@ -29,7 +29,7 @@ export default {
 export const Corroborated = {
   render: () =>
     card(
-      `<h3>L1 · citation grounding — verbatim quotes inside retrieved snippets</h3>
+      `<h3>L1 · Sources: every claim is matched word for word to a published source</h3>
       <div class="evidence">${
         snippet({
           publisher: "Reuters Wire",
@@ -54,7 +54,7 @@ export const Corroborated = {
 export const SingleSource = {
   render: () =>
     card(
-      `<h3>L1 · citation grounding — verbatim quotes inside retrieved snippets</h3>
+      `<h3>L1 · Sources: every claim is matched word for word to a published source</h3>
       <div class="evidence">${
         snippet({
           publisher: "Reuters Wire",
@@ -71,7 +71,7 @@ export const SingleSource = {
 export const FabricatedCitation = {
   render: () =>
     card(
-      `<h3>L1 · citation grounding — verbatim quotes inside retrieved snippets</h3>
+      `<h3>L1 · Sources: every claim is matched word for word to a published source</h3>
       <div class="evidence">${
         snippet({
           publisher: "Reuters Wire",

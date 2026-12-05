@@ -3,19 +3,38 @@
  * verdict code in `TERMINAL_TONE`, so every tone the code can produce is here:
  * green (executed / no action / rejected), amber (pending a human), red (blocked),
  * red + `.fault` (the system fell over, which must not look like a refusal), dim (expired).
- * The pill is its own role="status" live region and carries a visually-hidden
- * "terminal verdict:" prefix so it is announced as a verdict, not as a bare code.
+ * The pill is its own role="status" live region. It leads with one plain sentence
+ * and keeps the terminal code under it, behind a visually-hidden "result:" prefix.
  */
+
+/* Mirrors RESULT_SENTENCE in ui/app.js: one plain sentence per terminal code,
+   leading the verdict, with the code itself kept right under it. */
+const SENTENCE = {
+  PENDING_HUMAN_APPROVAL:
+    "A signal needs your decision. The sources checked out, every rule passed, and nothing trades until you approve.",
+  AUTO_EXECUTED:
+    "Traded automatically. The change was small enough to run without sign-off, and it is in the log.",
+  APPROVED_AND_EXECUTED: "Approved and traded. The fill is listed under Trades.",
+  REJECTED_BY_HUMAN: "Rejected. Nothing was traded and the proposal is closed.",
+  NO_ACTION: "No trade. Nothing significant happened, so the AI had nothing to propose.",
+  HALLUCINATION_BLOCKED:
+    "No trade. The claim had no published source, so it stopped at check 1.",
+  POLICY_BLOCKED: "No trade. A rule failed: Sell at most 15% of a holding.",
+  FUSE_FAULT: "No trade. A service failed, so the fuse stopped the run.",
+  EXPIRED: "The proposal expired before anyone decided. Nothing was traded.",
+};
 
 const verdict = ({ code, tone, fault, detail }) =>
   `<div class="col center">
     <div class="terminal ${tone}${
     fault ? " fault" : ""
-  }" role="status" aria-live="polite"><span class="visually-hidden">terminal verdict: </span>${
+  }" role="status" aria-live="polite"><span class="visually-hidden">result: </span>${
     fault
       ? '<span class="fault-kicker">⚡ system fault — failed closed</span>'
       : ""
-  }${code}${detail ? `<small>${detail}</small>` : ""}</div>
+  }${
+    SENTENCE[code] ? `<span class="verdict-sentence">${SENTENCE[code]}</span>` : ""
+  }<span class="verdict-code">${code}</span>${detail ? `<small>${detail}</small>` : ""}</div>
   </div>`;
 
 export default {

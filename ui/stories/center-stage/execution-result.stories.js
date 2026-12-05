@@ -13,7 +13,7 @@ const leg = (l) =>
 
 const execCard = (legs, cashDelta) =>
   `<div class="col center"><div class="stage"><div class="card exec-card">
-      <h3>Execution · two-leg paper fill — write-ahead audit</h3>
+      <h3>Trade placed: a simulated sell and buy, logged before they ran</h3>
       <div class="cand-grid" style="grid-template-columns:repeat(3,1fr)">${
     legs.map(leg).join("")
   }
