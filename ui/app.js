@@ -137,6 +137,13 @@ function renderFuse(color) {
   $("fuse-sub").textContent = FUSE_SUBTEXT[color];
 }
 
+/* Chart series carry identity only, never state: a holding keeps the same
+   series for as long as it keeps its place in the portfolio. Past the fourth,
+   holdings share the neutral "other" series rather than borrow a status colour. */
+const SERIES_MAX = 4;
+const seriesClass = (i) => (i >= 0 && i < SERIES_MAX ? "series-" + (i + 1) : "series-other");
+const pct1 = (x) => (x * 100).toFixed(1) + "%";
+
 function renderPortfolio() {
   const p = state.portfolio || { positions: [] };
   $("pf-version").textContent = "v" + p.version;
@@ -144,13 +151,15 @@ function renderPortfolio() {
   $("pf-panel").setAttribute("aria-busy", "false");
   $("pf-loading").classList.add("hidden");
   const positions = p.positions || [];
+  renderPortfolioSummary(p, positions);
+  $("cash").textContent = money(p.cash);
+  $("pf-total").textContent = money(positions.reduce((s, pos) => s + (pos.value || 0), 0) + (p.cash || 0));
   if (positions.length === 0) {
     $("positions").innerHTML =
-      '<tr><td colspan="5"><div class="empty-state">No holdings yet. This session starts with cash only.</div></td></tr>';
-    $("cash").textContent = money(p.cash);
+      '<tr><td colspan="6"><div class="empty-state">No holdings yet. This session starts with cash only.</div></td></tr>';
     return;
   }
-  $("positions").innerHTML = positions.map((pos) => {
+  $("positions").innerHTML = positions.map((pos, i) => {
     const dayCls = pos.dayReturn === null ? "" : (pos.dayReturn < 0 ? "day-pos" : "day-neg");
     // glyph carries the direction when colour cannot (AC-3)
     const glyph = pos.dayReturn === null ? "" : `<span class="day-glyph" aria-hidden="true">${pos.dayReturn < 0 ? "▼" : "▲"}</span> `;
@@ -158,14 +167,93 @@ function renderPortfolio() {
     const day = pos.dayReturn === null ? "—" : (pos.dayReturn * 100).toFixed(2) + "%";
     const w = (pos.weight * 100).toFixed(1);
     return `<tr>
-      <td><b>${pos.ticker}</b></td>
+      <td><span class="swatch ${seriesClass(i)}" aria-hidden="true"></span><b>${escapeHtml(pos.ticker)}</b></td>
       <td>${pos.qty}</td>
       <td>${last}</td>
+      <td>${money(pos.value)}</td>
       <td class="${dayCls}">${glyph}${day}</td>
       <td class="w-bar"><span class="w-track"><span class="w-fill" style="width:${Math.min(100, w)}%"></span></span> ${w}%</td>
     </tr>`;
   }).join("");
-  $("cash").textContent = money(p.cash);
+}
+
+/* Portfolio value and today's change, derived from the snapshot already held:
+   each position's value and day return give back yesterday's value. A position
+   with no quote is left out of the change rather than guessed at. */
+function renderPortfolioSummary(p, positions) {
+  const invested = positions.reduce((s, pos) => s + (pos.value || 0), 0);
+  const total = invested + (p.cash || 0);
+  $("pf-value").textContent = money(total);
+  let change = 0, priced = 0;
+  for (const pos of positions) {
+    if (pos.dayReturn === null || pos.dayReturn <= -1) continue;
+    change += pos.value - pos.value / (1 + pos.dayReturn);
+    priced++;
+  }
+  const el = $("pf-change");
+  if (priced === 0) {
+    el.className = "pf-change flat";
+    el.textContent = positions.length === 0 ? "" : "No price change to show yet";
+  } else {
+    const prev = total - change;
+    const rate = prev > 0 ? Math.abs(change / prev) : 0;
+    const dir = change < -0.005 ? "down" : change > 0.005 ? "up" : "flat";
+    el.className = "pf-change " + dir;
+    el.innerHTML = dir === "flat" ? "Unchanged today"
+      : `<span aria-hidden="true">${dir === "down" ? "▼" : "▲"}</span> ${dir === "down" ? "Down" : "Up"} ${money(Math.abs(Math.round(change)))} today (${pct1(rate)})`;
+  }
+  $("pf-split").textContent = positions.length === 0
+    ? "All of it is cash. Nothing is invested yet."
+    : `${money(Math.round(invested))} invested and ${money(p.cash)} in cash.`;
+}
+
+/* Holdings before and after a proposed trade, as two stacked bars with a small
+   table beside them (the table is the text alternative). While the trade waits,
+   "now" is the portfolio on screen; once it has run, the portfolio on screen is
+   already the "after", so the "before" is rebuilt from the trade value. */
+function renderAllocation(candidate, executed) {
+  const positions = (state && state.portfolio && state.portfolio.positions) || [];
+  if (!candidate || positions.length === 0 || !(candidate.notional > 0)) return "";
+  const rows = positions.map((p) => ({ ticker: p.ticker, a: p.value, b: p.value }));
+  const row = (t) => {
+    let r = rows.find((x) => x.ticker === t);
+    if (!r) { r = { ticker: t, a: 0, b: 0 }; rows.push(r); }
+    return r;
+  };
+  if (!rows.some((r) => r.ticker === candidate.ticker)) return "";
+  if (executed) {
+    row(candidate.ticker).a += candidate.notional;
+    row(candidate.target).a = Math.max(0, row(candidate.target).a - candidate.notional);
+  } else {
+    row(candidate.ticker).b = Math.max(0, row(candidate.ticker).b - candidate.notional);
+    row(candidate.target).b += candidate.notional;
+  }
+  const sumA = rows.reduce((s, r) => s + r.a, 0), sumB = rows.reduce((s, r) => s + r.b, 0);
+  if (!(sumA > 0) || !(sumB > 0)) return "";
+  const [ka, kb] = executed ? ["Before", "After"] : ["Now", "If approved"];
+  const bar = (key, sum, label) => {
+    const parts = rows.filter((r) => r[key] / sum >= 0.0005);
+    const words = parts.map((r) => `${r.ticker} ${pct1(r[key] / sum)}`).join(", ");
+    return `<div class="alloc-bar" role="img" aria-label="${escapeHtml(label + ": " + words)}">${
+      parts.map((r) => `<span class="alloc-seg ${seriesClass(rows.indexOf(r))}" style="flex:${(r[key] / sum * 100).toFixed(2)} 1 0" title="${escapeHtml(r.ticker + " " + pct1(r[key] / sum))}"></span>`).join("")
+    }</div>`;
+  };
+  const cell = (v, sum) => (v / sum >= 0.0005 ? pct1(v / sum) : "—");
+  return `<figure class="alloc">
+    <figcaption>Your holdings, ${executed ? "before and after this trade" : "now and if approved"}</figcaption>
+    <div class="alloc-rows">
+      <span class="alloc-k">${ka}</span>${bar("a", sumA, ka)}
+      <span class="alloc-k">${kb}</span>${bar("b", sumB, kb)}
+    </div>
+    <table class="alloc-table">
+      <thead><tr><th>Holding</th><th>${ka}</th><th>${kb}</th></tr></thead>
+      <tbody>${rows.map((r, i) => {
+        const moved = Math.abs(r.a / sumA - r.b / sumB) >= 0.0005;
+        return `<tr><td><span class="swatch ${seriesClass(i)}" aria-hidden="true"></span>${escapeHtml(r.ticker)}</td>
+          <td>${cell(r.a, sumA)}</td><td class="${moved ? "changed" : ""}">${cell(r.b, sumB)}</td></tr>`;
+      }).join("")}</tbody>
+    </table>
+  </figure>`;
 }
 
 function renderFills() {
@@ -451,19 +539,45 @@ function renderSeverity(sizing, candidate) {
       <div class="k">Sell</div><div class="v">${((candidate && candidate.trimPercent) * 100 || 0).toFixed(1)}% of the holding</div>
       <div class="k">Publishers that agree</div><div class="v">${candidate ? candidate.publisherCount + " publisher" + (candidate.publisherCount === 1 ? "" : "s") : "—"}</div>
       <div class="k">The AI's own numbers</div><div class="v muted">logged, never used</div>
-      <div class="sev-bar"><div class="sev-fill" style="width:${sev}%"></div></div>
+      <div class="sev-bar" role="img" aria-label="severity ${sev}% of the maximum"><div class="sev-fill" style="width:${sev}%"></div></div>
     </div>
+    <div class="sev-scale" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div>
+    <div class="sev-note">The size comes from how severe the news is and how concentrated the holding is. It is capped at 15% of the holding.</div>
   </div>`);
 }
 
-function renderChecklist(L2) {
+/* How much of a numeric limit this trade uses, 0 to 1 and beyond. Read from the
+   rule's own limit text and the sized candidate, so the bar can never disagree
+   with the rule. Rules that are yes-or-no return null and get no bar. */
+function limitUsed(rule, candidate) {
+  if (!candidate) return null;
+  if (rule.id === "trim_percent_max_15" && typeof candidate.trimPercent === "number") {
+    const m = /≤\s*([\d.]+)\s*%/.exec(String(rule.limit));
+    return m && Number(m[1]) > 0 ? (candidate.trimPercent * 100) / Number(m[1]) : null;
+  }
+  if (rule.id === "max_notional_25000" && typeof candidate.notional === "number") {
+    const m = /\$\s*([\d,]+)/.exec(String(rule.limit));
+    const cap = m ? Number(m[1].replace(/,/g, "")) : 0;
+    return cap > 0 ? candidate.notional / cap : null;
+  }
+  return null;
+}
+
+function ruleUseHtml(rule, candidate) {
+  const used = limitUsed(rule, candidate);
+  if (used === null || !isFinite(used)) return "";
+  const pct = Math.round(used * 100);
+  return `<span class="rule-use"><span class="rule-meter" role="img" aria-label="${pct}% of the limit used"><span class="rule-meter-fill" style="width:${Math.min(100, pct)}%"></span></span><span class="rule-used">${pct}% of the limit used</span></span>`;
+}
+
+function renderChecklist(L2, candidate) {
   if (!L2 || L2.status === "not_reached") return;
   $("stage").insertAdjacentHTML("beforeend", `<div class="card">
     <h3>L2 · Rules: all of them run every time, even after one fails</h3>
     <div class="rules">${(L2.rules || []).map((r) => `
       <div class="rule ${r.passed ? "pass" : "fail"}">
         <span class="dot"></span><span class="rule-main"><span class="rname">${escapeHtml(ruleName(r.id))}</span><span class="rid">${r.id}</span></span>
-        <span class="obs">${r.observed}</span><span class="lim">${r.limit}</span>
+        <span class="obs">${r.observed}</span><span class="lim">${r.limit}</span>${ruleUseHtml(r, candidate)}
       </div>`).join("")}</div>
   </div>`);
 }
@@ -485,6 +599,7 @@ function renderRouting(L3, candidate) {
     $("stage").insertAdjacentHTML("beforeend", `<div class="card approval-card">
       <h3>L3 · Sign-off: a person must approve, because ${money(L3.notional)} is at or above the ${money(L3.threshold)} limit</h3>
       ${renderCandidate(candidate)}
+      ${renderAllocation(candidate, false)}
       <div class="hash" style="margin-top:8px">approval ${appr.id} is tied to proposal ${String(appr.candidateHash || "").slice(0, 16)}…</div>
       ${renderReason(candidate && candidate.rationale)}
     </div>`);
@@ -492,6 +607,7 @@ function renderRouting(L3, candidate) {
     $("stage").insertAdjacentHTML("beforeend", `<div class="card exec-card">
       <h3>L3 · Sign-off: none needed, because more than one publisher agrees and the trade is under ${money(L3.threshold)}</h3>
       ${renderCandidate(candidate)}
+      ${renderAllocation(candidate, true)}
       ${renderReason(candidate && candidate.rationale)}
     </div>`);
   }
@@ -579,7 +695,7 @@ async function runScenario(fixtureId, label) {
   await sleep(BEAT);
   const l2ok = gateTrace.L2.status === "pass";
   setChip("L2", l2ok ? "pass" : "fail");
-  renderChecklist(gateTrace.L2);
+  renderChecklist(gateTrace.L2, snapshot.candidate);
   if (!l2ok) return finishRun(gateTrace, run, snapshot);
 
   // ---- L3 ----
