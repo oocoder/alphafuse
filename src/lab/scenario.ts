@@ -130,7 +130,7 @@ export const EXECUTING_CODES: readonly ExecutingCode[] = [
   "APPROVED_AND_EXECUTED",
 ];
 
-export interface ServiceFaultSpec {
+export interface ServiceFault {
   service: ServiceName;
   mode: FaultMode;
   /** 0-based ordinal of calls on that port within the run. Default 0. */
@@ -249,7 +249,7 @@ export interface Scenario {
   quotes: Record<string, QuotePoint[]>;
   llmScript?: LlmScriptEntry[];
   memory?: MemoryNote[];
-  serviceFault?: ServiceFaultSpec;
+  serviceFault?: ServiceFault;
   steps?: Step[];
   expected: ExpectedOutcome;
 }
@@ -757,7 +757,7 @@ function validateMemory(
 function validateServiceFault(
   raw: unknown,
   file: string,
-): ServiceFaultSpec {
+): ServiceFault {
   checkKeys(raw, file, "serviceFault", ["service", "mode", "at", "sticky"]);
   const doc = raw as Record<string, unknown>;
   const service = optionalEnum(doc, file, "serviceFault.service", SERVICE_NAMES);
@@ -768,7 +768,7 @@ function validateServiceFault(
   if (mode === undefined) {
     fail(file, "serviceFault.mode", "is required");
   }
-  const spec: ServiceFaultSpec = { service, mode };
+  const spec: ServiceFault = { service, mode };
   if (doc["at"] !== undefined) {
     const atV = doc["at"];
     if (typeof atV !== "number" || !Number.isInteger(atV) || atV < 0) {
@@ -1079,7 +1079,7 @@ export function validateScenario(
     memory = validateMemory(doc["memory"], file);
   }
 
-  let serviceFault: ServiceFaultSpec | undefined;
+  let serviceFault: ServiceFault | undefined;
   if (doc["serviceFault"] !== undefined) {
     serviceFault = validateServiceFault(doc["serviceFault"], file);
   }

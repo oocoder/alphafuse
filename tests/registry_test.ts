@@ -16,7 +16,7 @@ const scenario: Scenario = {
   corpus: [],
   quotes: {},
   llmScript: [],
-  expected: {},
+  expected: { code: "NO_ACTION" },
 };
 
 Deno.test("demo triggers stay fixture-pinned despite live flags", async () => {

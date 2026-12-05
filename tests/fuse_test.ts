@@ -68,31 +68,40 @@ async function rejects(work: () => Promise<unknown>): Promise<void> {
 }
 const asOf = Date.parse(fixture.asOf);
 const clock = { now: () => asOf };
+const scriptReply = fixture.llmScript[0].reply as {
+  action: string;
+  ticker: string;
+  target: string;
+  claims: Claim[];
+  rationale: string;
+  llmSuggested: Record<string, unknown>;
+};
+const megaPoint = fixture.quotes.MEGA.at(-1)!;
 const hits: SearchHit[] = fixture.corpus.map((h, i) => ({
   id: `hit_${i}`,
   url: h.url,
-  title: "MEGA update",
-  snippets: [h.text],
+  title: h.title,
+  snippets: h.snippets,
   publisher: h.publisher,
   publishedAt: h.publishedAt,
 }));
-const claims: Claim[] = fixture.llmScript[0].claims.map((c) => ({
-  ticker: c.ticker,
-  claim: "Guidance was cut",
-  sourceUrl: c.url,
-  exactQuote: c.quote,
-}));
+const claims: Claim[] = scriptReply.claims;
 const proposal: LlmProposal = {
   action: "trim",
-  ticker: "MEGA",
-  target: "SGOV",
+  ticker: scriptReply.ticker,
+  target: scriptReply.target,
   claims,
-  rationale: "Verified guidance cut",
-  llmSuggested: fixture.llmScript[0].llmSuggested,
+  rationale: scriptReply.rationale,
+  llmSuggested: scriptReply.llmSuggested,
 };
 const sizing: SizingInput = {
   position: { ticker: "MEGA", qty: 300, weight: 0.37 },
-  quote: { ...fixture.quotes[0], asOf },
+  quote: {
+    ticker: "MEGA",
+    last: megaPoint.last,
+    dayReturn: (megaPoint.last - megaPoint.prevClose) / megaPoint.prevClose,
+    asOf,
+  },
   materiality: materiality("MEGA", hits, asOf),
   target: "SGOV",
   portfolioVersion: 0,
@@ -328,7 +337,7 @@ Deno.test("price alone and other_negative never trigger; floor never rounds up d
         ...sizing,
         materiality: materiality(
           "MEGA",
-          [{ ...hits[0], snippets: [text] }],
+          [{ ...hits[0], title: "MEGA update", snippets: [text] }],
           asOf,
         ),
       }),
@@ -462,11 +471,16 @@ Deno.test("open proposal is per ticker; locked revalidation may exclude itself",
 });
 Deno.test("concentrated position exposes notional violation without shrinking", () => {
   const p = concentrated.portfolio.positions[0];
-  const q = concentrated.quotes[0];
+  const q = concentrated.quotes[p.ticker as keyof typeof concentrated.quotes].at(-1)!;
   const c = sizeCandidate({
     ...sizing,
     position: { ticker: p.ticker, qty: p.qty, weight: 0.9 },
-    quote: { ...q, asOf },
+    quote: {
+      ticker: p.ticker,
+      last: q.last,
+      dayReturn: (q.last - q.prevClose) / q.prevClose,
+      asOf,
+    },
   });
   assert(c);
   assert(c.notional > 25_000);
