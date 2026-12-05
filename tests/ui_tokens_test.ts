@@ -13,7 +13,9 @@
 
 import { assert, assertEquals } from "jsr:@std/assert@^1.0.0";
 
-const CSS = await Deno.readTextFile(new URL("../ui/style.css", import.meta.url));
+const CSS = await Deno.readTextFile(
+  new URL("../ui/style.css", import.meta.url),
+);
 
 // ---------------------------------------------------------------- css parsing
 
@@ -27,7 +29,7 @@ function rules(css: string): Rule[] {
   for (let i = 0; i < stripped.length; i++) {
     const ch = stripped[i];
     if (ch === "{") {
-      if (depth === 0) { start = i; }
+      if (depth === 0) start = i;
       depth++;
     } else if (ch === "}") {
       depth--;
@@ -50,17 +52,25 @@ const NON_ROOT = ALL.filter((r) => r.selector !== ":root");
 function declarations(body: string): [string, string][] {
   return body.split(";").map((d) => d.trim()).filter(Boolean).flatMap((d) => {
     const i = d.indexOf(":");
-    return i < 0 ? [] : [[d.slice(0, i).trim(), d.slice(i + 1).trim()] as [string, string]];
+    return i < 0
+      ? []
+      : [[d.slice(0, i).trim(), d.slice(i + 1).trim()] as [string, string]];
   });
 }
 
 const tokens = new Map<string, string>();
-for (const r of ROOT) for (const [k, v] of declarations(r.body)) if (k.startsWith("--")) tokens.set(k, v);
+for (const r of ROOT) {
+  for (const [k, v] of declarations(r.body)) {
+    if (k.startsWith("--")) tokens.set(k, v);
+  }
+}
 
 /** Resolve a token through var() chains down to a literal. */
 function resolve(name: string, seen = new Set<string>()): string {
   const raw = tokens.get(name);
-  if (raw === undefined) throw new Error(`token ${name} is not declared on :root`);
+  if (raw === undefined) {
+    throw new Error(`token ${name} is not declared on :root`);
+  }
   if (seen.has(name)) throw new Error(`token ${name} is circular`);
   seen.add(name);
   const m = raw.match(/^var\((--[\w-]+)\)$/);
@@ -76,22 +86,46 @@ Deno.test("AC-1: :root declares every required token family", () => {
     // spacing scale
     ...Array.from({ length: 10 }, (_, i) => `--space-${i + 1}`),
     // type scale
-    "--fs-nano", "--fs-mini", "--fs-micro", "--fs-meta", "--fs-ui", "--fs-body",
-    "--fs-lead", "--fs-stat", "--fs-ident", "--fs-figure", "--fs-code", "--fs-hero",
+    "--fs-nano",
+    "--fs-mini",
+    "--fs-micro",
+    "--fs-meta",
+    "--fs-ui",
+    "--fs-body",
+    "--fs-lead",
+    "--fs-stat",
+    "--fs-ident",
+    "--fs-figure",
+    "--fs-code",
+    "--fs-hero",
     // radii
-    "--radius-xs", "--radius-in", "--radius", "--radius-pill",
+    "--radius-xs",
+    "--radius-in",
+    "--radius",
+    "--radius-pill",
     // elevation
-    "--elev-0", "--elev-1", "--elev-2",
+    "--elev-0",
+    "--elev-1",
+    "--elev-2",
     // border
-    "--border-hairline", "--border-hairline-2", "--stripe",
+    "--border-hairline",
+    "--border-hairline-2",
+    "--stripe",
     // focus
-    "--focus-ring", "--focus-offset",
+    "--focus-ring",
+    "--focus-offset",
     // motion
-    "--motion", "--motion-duration", "--motion-ease",
+    "--motion",
+    "--motion-duration",
+    "--motion-ease",
     // decorative sheen (so .fuse-light::after holds no literal)
-    "--sheen-border", "--sheen-1", "--sheen-2",
+    "--sheen-border",
+    "--sheen-1",
+    "--sheen-2",
     // semantic status triples
-    ...STATUSES.flatMap((s) => [`--${s}`, `--${s}-fg`, `--${s}-bg`, `--${s}-line`]),
+    ...STATUSES.flatMap((
+      s,
+    ) => [`--${s}`, `--${s}-fg`, `--${s}-bg`, `--${s}-line`]),
   ];
   const missing = required.filter((t) => !tokens.has(t));
   assertEquals(missing, [], `tokens missing from :root: ${missing.join(", ")}`);
@@ -104,8 +138,12 @@ Deno.test("AC-1: the spacing scale is monotonic and even-aligned", () => {
     assert(m, `--space-${i + 1} must be a plain px length, got ${v}`);
     return Number(m![1]);
   });
-  for (let i = 1; i < px.length; i++) assert(px[i] > px[i - 1], `spacing scale not monotonic at step ${i + 1}`);
-  for (const v of px) assertEquals(v % 2, 0, `spacing step ${v}px is not even-aligned`);
+  for (let i = 1; i < px.length; i++) {
+    assert(px[i] > px[i - 1], `spacing scale not monotonic at step ${i + 1}`);
+  }
+  for (const v of px) {
+    assertEquals(v % 2, 0, `spacing step ${v}px is not even-aligned`);
+  }
 });
 
 Deno.test("AC-1: the focus ring is token-backed and the global rule uses it", () => {
@@ -114,7 +152,10 @@ Deno.test("AC-1: the focus ring is token-backed and the global rule uses it", ()
   const decls = new Map(declarations(rule!.body));
   assertEquals(decls.get("outline"), "var(--focus-ring)");
   assertEquals(decls.get("outline-offset"), "var(--focus-offset)");
-  assert(/^\d+px solid var\(--[\w-]+\)$/.test(resolve("--focus-ring")), "--focus-ring must be <width> solid <colour token>");
+  assert(
+    /^\d+px solid var\(--[\w-]+\)$/.test(resolve("--focus-ring")),
+    "--focus-ring must be <width> solid <colour token>",
+  );
 });
 
 // -------------------------------------------------------------------- AC-2
@@ -125,10 +166,16 @@ Deno.test("AC-2: no rule outside :root carries a raw colour literal", () => {
   const offenders: string[] = [];
   for (const r of NON_ROOT) {
     for (const [prop, value] of declarations(r.body)) {
-      if (COLOUR_LITERAL.test(value)) offenders.push(`${r.selector} { ${prop}: ${value} }`);
+      if (COLOUR_LITERAL.test(value)) {
+        offenders.push(`${r.selector} { ${prop}: ${value} }`);
+      }
     }
   }
-  assertEquals(offenders, [], `raw colour literals outside :root:\n${offenders.join("\n")}`);
+  assertEquals(
+    offenders,
+    [],
+    `raw colour literals outside :root:\n${offenders.join("\n")}`,
+  );
 });
 
 /** Base-component selectors owned by this ticket (AE-UI1). */
@@ -166,13 +213,22 @@ Deno.test("AC-2: base components spend no raw px on spacing, radii or type", () 
   for (const r of NON_ROOT) {
     if (!OWNED.some((re) => re.test(r.selector))) continue;
     for (const [prop, value] of declarations(r.body)) {
-      if (!SPACING_PROPS.test(prop) && !/^border(-(top|right|bottom|left))?$/.test(prop)) continue;
+      if (
+        !SPACING_PROPS.test(prop) &&
+        !/^border(-(top|right|bottom|left))?$/.test(prop)
+      ) continue;
       for (const [, px] of value.matchAll(RAW_PX)) {
-        if (px !== "1" && px !== "2") offenders.push(`${r.selector} { ${prop}: ${value} }`);
+        if (px !== "1" && px !== "2") {
+          offenders.push(`${r.selector} { ${prop}: ${value} }`);
+        }
       }
     }
   }
-  assertEquals(offenders, [], `raw px in base components:\n${offenders.join("\n")}`);
+  assertEquals(
+    offenders,
+    [],
+    `raw px in base components:\n${offenders.join("\n")}`,
+  );
 });
 
 Deno.test("AC-2: ui/app.js carries no colour literal", async () => {
@@ -194,7 +250,9 @@ function channels(hex: string): number[] {
 function luminance(hex: string): number {
   const [r, g, b] = channels(hex).map((v) => {
     const c = v * (1 / 255);
-    return c <= 0.03928 ? c * (1 / 12.92) : Math.pow((c + 0.055) * (1 / K), 2.4);
+    return c <= 0.03928
+      ? c * (1 / 12.92)
+      : Math.pow((c + 0.055) * (1 / K), 2.4);
   });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
@@ -203,12 +261,30 @@ export function contrast(fg: string, bg: string): number {
   return (Math.max(a, b) + 0.05) * (1 / (Math.min(a, b) + 0.05));
 }
 
-export function pairs(): { label: string; fg: string; bg: string; ratio: number; min: number }[] {
+export function pairs(): {
+  label: string;
+  fg: string;
+  bg: string;
+  ratio: number;
+  min: number;
+}[] {
   const surfaces = ["--bg", "--panel", "--panel-2", "--panel-hi"];
-  const out: { label: string; fg: string; bg: string; ratio: number; min: number }[] = [];
+  const out: {
+    label: string;
+    fg: string;
+    bg: string;
+    ratio: number;
+    min: number;
+  }[] = [];
   const add = (label: string, fgTok: string, bgTok: string, min: number) => {
     const fg = resolve(fgTok), bg = resolve(bgTok);
-    out.push({ label: `${label} (${fgTok} on ${bgTok})`, fg, bg, ratio: contrast(fg, bg), min });
+    out.push({
+      label: `${label} (${fgTok} on ${bgTok})`,
+      fg,
+      bg,
+      ratio: contrast(fg, bg),
+      min,
+    });
   };
   for (const ink of ["--text-hi", "--text", "--dim", "--faint"]) {
     for (const s of surfaces) add("ink", ink, s, 4.5);
