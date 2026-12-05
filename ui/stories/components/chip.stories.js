@@ -44,7 +44,7 @@ export const Hold = {
   render: () =>
     `<div id="fuse-light" class="amber hidden"></div>` +
     chips(
-      `<div class="chip waiting" id="chip-L3"><b>L3</b><span>routing</span></div>`,
+      `<div class="chip waiting" id="chip-L3"><b>L3</b><span>sign-off</span></div>`,
     ),
 };
 

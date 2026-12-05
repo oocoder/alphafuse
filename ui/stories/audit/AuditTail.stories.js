@@ -101,7 +101,7 @@ export const FilterChips = {
 export const Empty = {
   render: () =>
     panel(
-      '<div class="audit mono"><div class="empty-state">no events yet — run a scenario and every gate decision lands here, hash-chained</div></div>',
+      '<div class="audit mono"><div class="empty-state">No activity yet. Every check and decision is recorded here, and entries can&#39;t be edited or removed.</div></div>',
     ),
 };
 
@@ -110,6 +110,6 @@ export const NoMatches = {
   render: () =>
     panel(
       chips(["approval.created"]) +
-        '<div class="audit mono"><div class="empty-state">no events of the selected kinds — clear a filter chip to see the rest</div></div>',
+        '<div class="audit mono"><div class="empty-state">No entries of the selected kinds. Clear a filter to see the rest.</div></div>',
     ),
 };

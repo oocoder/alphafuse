@@ -26,11 +26,11 @@ const card = ({ inFlight = false, notional = "$5,084", ticker = "MEGA", target =
   <div class="notional">${notional}</div>
   <div class="pending-actions">
     <button class="btn approve ${inFlight ? "busy" : ""}" ${inFlight ? "disabled" : ""}
-      aria-label="approve apr_run_1796418300000_9 — ${notional}">APPROVE</button>
+      aria-label="approve apr_run_1796418300000_9 — ${notional}">Approve</button>
     <button class="btn reject" ${inFlight ? "disabled" : ""}
-      aria-label="reject apr_run_1796418300000_9 — ${notional}">REJECT</button>
+      aria-label="reject apr_run_1796418300000_9 — ${notional}">Reject</button>
   </div>
-  <div class="pending-note">approval is a CAS state transition — approval must echo
+  <div class="pending-note">Your approval covers this exact proposal. If anything changes, it&#39;s void. Proposal
     <span class="mono" title="${HASH_FULL}">${HASH_SHORT}</span></div>
 </div>`;
 
@@ -49,7 +49,7 @@ export const InFlight = {
 };
 
 export const Empty = {
-  render: () => panel('<div class="empty-state">no pending approvals — nothing is waiting on a human</div>'),
+  render: () => panel('<div class="empty-state">Nothing needs your approval. A proposed trade appears here when it passes every check and is large enough to need sign-off.</div>'),
 };
 
 export const Stacked = {

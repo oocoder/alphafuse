@@ -2,7 +2,7 @@
  * Gate chips and the terminal verdict — `.chip`, `.terminal`, `.terminal-pill`, `.ok-badge`.
  *
  * Markup mirrors the real sources:
- *   - chips: `ui/index.html` lines 63-68 (`<div class="chip" id="chip-L1"><b>L1</b><span>citation</span></div>`)
+ *   - chips: `ui/index.html` lines 63-68 (`<div class="chip" id="chip-L1"><b>L1</b><span>sources</span></div>`)
  *     with the tone class applied the way `ui/app.js` `setChip()` applies it
  *     (`chip.className = "chip " + cls`, optional subtext swap).
  *   - terminal: `ui/app.js` `setTerminal()` — `className = "terminal " + tone`,

@@ -38,7 +38,7 @@ const topbar = ({ fuse = "green", banner = "", bannerTone = "" } = {}) => `
       <span class="brand-mark">fuse</span>
       <div>
         <h1>AlphaFuse</h1>
-        <p class="tagline">portfolio circuit-breaker guardian — authority lives in the gates, not the model</p>
+        <p class="tagline">The AI proposes trades. Code decides whether they go through.</p>
       </div>
     </div>
     <div class="header-right">
@@ -64,7 +64,7 @@ const demobar = ({ disabled = false } = {}) => `
   </div>
   <button class="btn ghost" title="hotkey R" ${
   disabled ? "disabled" : ""
-}>RESET</button>
+}>Start over</button>
   <span class="hint">hotkeys: <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> · reset <kbd>R</kbd></span>
 </nav>`;
 

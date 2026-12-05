@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AlphaFuse — Portfolio Circuit-Breaker Guardian</title>
+<title>AlphaFuse: the AI proposes trades, code decides</title>
 <link rel="stylesheet" href="/ui/style.css">
 </head>
 <body>
@@ -12,7 +12,7 @@
     <span class="brand-mark">fuse</span>
     <div>
       <h1>AlphaFuse</h1>
-      <p class="tagline">portfolio circuit-breaker guardian — authority lives in the gates, not the model</p>
+      <p class="tagline">The AI proposes trades. Code decides whether they go through.</p>
     </div>
   </div>
   <div class="header-right">
@@ -22,10 +22,10 @@
 </header>
 
 <nav id="demobar">
-  <span class="demobar-label">DEMO</span>
+  <span class="demobar-label">Send a signal</span>
   <div id="demo-buttons" class="demo-buttons"></div>
-  <button id="btn-reset" class="btn ghost" title="hotkey R">RESET</button>
-  <span class="hint">hotkeys: <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> · reset <kbd>R</kbd></span>
+  <button id="btn-reset" class="btn ghost" title="hotkey R">Start over</button>
+  <span class="hint">keys: <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> · start over <kbd>R</kbd></span>
 </nav>
 
 <main class="grid">
@@ -33,30 +33,30 @@
   <!-- LEFT: portfolio + hero fuse light -->
   <section class="col left">
     <div class="panel fuse-panel">
-      <h2>FUSE</h2>
+      <h2>Fuse</h2>
       <div class="fuse-stage" role="status" aria-live="polite">
         <div id="fuse-light" class="fuse-light green" aria-hidden="true"></div>
         <div class="fuse-copy">
-          <div id="fuse-label" class="fuse-label">GREEN</div>
-          <div id="fuse-sub" class="fuse-sub">all gates idle — no open proposal</div>
+          <div id="fuse-label" class="fuse-label">All clear</div>
+          <div id="fuse-sub" class="fuse-sub">No trade is waiting. Nothing moves without verified evidence.</div>
         </div>
       </div>
     </div>
     <div class="panel" id="pf-panel" aria-busy="true">
-      <h2>Portfolio <span class="muted" id="pf-version"></span></h2>
+      <h2>What you hold <span class="muted" id="pf-version"></span></h2>
       <div id="pf-loading" class="pf-loading">
-        <span class="sr-only">loading portfolio…</span>
+        <span class="sr-only">Loading your holdings…</span>
         <span class="skel-row"></span><span class="skel-row"></span><span class="skel-row"></span>
       </div>
       <table class="positions">
-        <thead><tr><th>ticker</th><th>qty</th><th>last</th><th>day</th><th>weight</th></tr></thead>
+        <thead><tr><th>Holding</th><th>Shares</th><th>Price</th><th>Today</th><th>Share</th></tr></thead>
         <tbody id="positions"></tbody>
       </table>
-      <div class="cashline">cash <span id="cash" class="mono"></span></div>
+      <div class="cashline">Cash <span id="cash" class="mono"></span></div>
     </div>
     <div class="panel">
-      <h2>Fills</h2>
-      <div id="fills" class="fills mono"><div class="empty-state">no trade fills yet</div></div>
+      <h2>Trades</h2>
+      <div id="fills" class="fills mono"><div class="empty-state">No trades yet.</div></div>
     </div>
   </section>
 
@@ -65,30 +65,30 @@
     <!-- verdict first, then why (gates), then the evidence -->
     <div id="terminal" class="terminal hidden" role="status" aria-live="polite"></div>
     <div class="stage-head">
-      <h2 id="stage-title">Run stage</h2>
-      <div id="chips" class="chips" role="status" aria-live="polite" aria-label="gate sequence L1 to L4">
-        <div class="chip" id="chip-L1" aria-label="L1 citation: pending"><b>L1</b><span>citation</span></div>
-        <div class="chip" id="chip-L2" aria-label="L2 policy: pending"><b>L2</b><span>policy</span></div>
-        <div class="chip" id="chip-L3" aria-label="L3 routing: pending"><b>L3</b><span>routing</span></div>
-        <div class="chip" id="chip-L4" aria-label="L4 audit: pending"><b>L4</b><span>audit</span></div>
+      <h2 id="stage-title">How a proposal is checked</h2>
+      <div id="chips" class="chips" role="status" aria-live="polite" aria-label="the four checks, L1 to L4">
+        <div class="chip" id="chip-L1" aria-label="L1 sources: pending" title="Sources: is the news real?"><b>L1</b><span>sources</span></div>
+        <div class="chip" id="chip-L2" aria-label="L2 rules: pending" title="Rules: is the trade within limits?"><b>L2</b><span>rules</span></div>
+        <div class="chip" id="chip-L3" aria-label="L3 sign-off: pending" title="Sign-off: does a person need to approve?"><b>L3</b><span>sign-off</span></div>
+        <div class="chip" id="chip-L4" aria-label="L4 record: pending" title="Record: is it in the log?"><b>L4</b><span>record</span></div>
       </div>
     </div>
     <div id="stage" class="stage">
-      <div class="stage-empty">Press a demo button. Every gate is deterministic code — the model only proposes.</div>
+      <div class="stage-empty">Send a signal. You'll watch an AI propose a trade and four code checks decide what happens to it.</div>
     </div>
   </section>
 
   <!-- RIGHT: approvals + audit tail -->
   <section class="col right">
     <div class="panel">
-      <h2>Pending approvals</h2>
+      <h2>Needs your approval</h2>
       <div id="pending" class="pending">
-        <div class="empty-state">no pending approvals — nothing is waiting on a human</div>
+        <div class="empty-state">Nothing needs your approval.</div>
       </div>
     </div>
     <div class="panel">
-      <h2>Audit tail <span class="muted">append-only · hash-chained</span></h2>
-      <div id="audit-chips" class="audit-chips hidden" role="group" aria-label="filter audit events by kind"></div>
+      <h2>Activity log <span class="muted">entries can't be edited or removed · hash-chained</span></h2>
+      <div id="audit-chips" class="audit-chips hidden" role="group" aria-label="filter log entries by kind"></div>
       <div id="audit" class="audit mono"></div>
     </div>
   </section>
@@ -100,10 +100,10 @@
 <!-- Crash lab -->
 <section id="crashlab-wrap" class="crashlab-wrap">
   <details id="crashlab">
-    <summary>Crash lab <span class="muted">run any scenario from scratch — fresh session every time, offline twins</span></summary>
+    <summary>Stress tests <span class="muted">run any scenario from a clean start, on simulated services (the crash lab)</span></summary>
     <div class="crashlab-body">
       <div id="lab-list" class="lab-list"></div>
-      <div id="lab-report" class="lab-report"><span class="muted">pick a scenario to run it through the fuse</span></div>
+      <div id="lab-report" class="lab-report"><span class="muted">Pick a scenario to run it through the fuse.</span></div>
     </div>
   </details>
 </section>

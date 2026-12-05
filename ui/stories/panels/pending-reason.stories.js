@@ -21,10 +21,10 @@ const pendingCard = (rationale) =>
       <div class="notional">$48,200</div>
       ${reasonHtml(rationale)}
       <div class="pending-actions">
-        <button class="btn approve">APPROVE</button>
-        <button class="btn reject">REJECT</button>
+        <button class="btn approve">Approve</button>
+        <button class="btn reject">Reject</button>
       </div>
-      <div class="pending-note">approval is a CAS state transition — approval must echo <span class="mono">9e41b7a2…</span></div>
+      <div class="pending-note">Your approval covers this exact proposal. If anything changes, it&#39;s void. Proposal <span class="mono">9e41b7a2…</span></div>
     </div>
   </div>
 </div>`;

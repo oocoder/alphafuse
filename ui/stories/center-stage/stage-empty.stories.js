@@ -19,7 +19,7 @@ export default {
 export const Idle = {
   render: () =>
     stage(
-      "Press a demo button. Every gate is deterministic code — the model only proposes.",
+      "Send a signal. You&#39;ll watch an AI propose a trade and four code checks decide what happens to it.",
     ),
 };
 
