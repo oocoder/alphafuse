@@ -132,3 +132,31 @@ export const SimControlsShown = {
   name: "Simulation controls (shown)",
   render: () => topbar({ sim: true }) + simControls(),
 };
+
+/* Price strip under the header: each holding's last price and move, cash, and the
+ * fuse state in words. Markup mirrors `renderTape` in ui/app.js. */
+const tape = ({ fuse = "amber" } = {}) => `
+<div class="tape" aria-label="Prices">
+  <span class="tape-item"><b>ANCH</b> 78.60 <span class="day-pos"><span aria-hidden="true">▼</span> -0.59%</span></span>
+  <span class="tape-item"><b>MEGA</b> 164.00 <span class="day-pos"><span aria-hidden="true">▼</span> -9.00%</span></span>
+  <span class="tape-item"><b>STU</b> 96.00 <span class="day-neg"><span aria-hidden="true">▲</span> 0.15%</span></span>
+  <span class="tape-item"><b>Cash</b> $20,053</span>
+  <span class="tape-fuse">Fuse <b class="fuse-word ${fuse}">${
+  { green: "All clear", amber: "Waiting on you", red: "Blocked" }[fuse]
+}</b></span>
+</div>`;
+
+export const PriceStrip = {
+  render: (args) => topbar({ fuse: args.fuse }) + tape(args),
+  args: { fuse: "amber" },
+};
+
+/* Where the holdings come from, with the way through to the sources page. */
+export const PortfolioSourceLine = {
+  render: () =>
+    `<section class="panel holdings-panel"><div class="source-line">
+      <span>Source</span><span class="source-name">Simulated portfolio</span>
+      <span class="signal-outcome green">Connected</span><span>3 holdings and cash</span>
+      <a href="/ui/sources.html">Manage sources</a>
+    </div></section>`,
+};

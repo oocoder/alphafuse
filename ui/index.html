@@ -29,6 +29,9 @@
   </div>
 </header>
 
+<!-- Price strip: every holding's last price and move, cash, and the fuse state -->
+<div id="tape" class="tape" aria-label="Prices"></div>
+
 <!-- Simulation controls: everything that drives the demo, in one layer that can
      be shown or hidden. Hiding it changes nothing else on the page. -->
 <section id="sim-controls" class="sim-controls hidden" aria-label="Simulation controls">
@@ -124,6 +127,13 @@
 <!-- Holdings: every position with its shares, price, value and share of the portfolio -->
 <section class="panel holdings-panel" id="pf-panel" aria-busy="true" aria-label="What you hold">
   <h2>What you hold <span class="muted" id="pf-version"></span></h2>
+  <div class="source-line">
+    <span>Source</span>
+    <span id="source-name" class="source-name">Simulated portfolio</span>
+    <span class="signal-outcome green">Connected</span>
+    <span id="source-count"></span>
+    <a href="/ui/sources.html">Manage sources</a>
+  </div>
   <div id="pf-loading" class="pf-loading">
     <span class="sr-only">Loading your holdings…</span>
     <span class="skel-row"></span><span class="skel-row"></span><span class="skel-row"></span>
