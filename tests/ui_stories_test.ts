@@ -136,10 +136,17 @@ Deno.test("AC-5: stories render class names that exist in ui/style.css", () => {
   }
 });
 
-Deno.test("readiness marker records that build-storybook is unverified here", async () => {
+Deno.test("AC-5: Storybook infrastructure is present after catching up to main", async () => {
+  for (const path of [".storybook", "package.json", "package-lock.json"]) {
+    const exists = await Deno.stat(path).then(() => true).catch(() => false);
+    assertEquals(exists, true, `${path} must exist now that Storybook has landed on main`);
+  }
+});
+
+Deno.test("readiness marker records that build-storybook is verified here", async () => {
   const src = await Deno.readTextFile("ui/stories/_storybook-status.js");
   assert(
-    /DIS_UI1_STORYBOOK_VERIFIED\s*=\s*false/.test(src),
-    "marker must export DIS_UI1_STORYBOOK_VERIFIED = false",
+    /DIS_UI1_STORYBOOK_VERIFIED\s*=\s*true/.test(src),
+    "marker must export DIS_UI1_STORYBOOK_VERIFIED = true after catch-up + build-storybook",
   );
 });

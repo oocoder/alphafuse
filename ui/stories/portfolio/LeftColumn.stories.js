@@ -5,14 +5,18 @@
 export default {
   title: "Left column/Portfolio",
   argTypes: {
-    state: { control: { type: "inline-radio" }, options: ["green", "amber", "red"] },
+    state: {
+      control: { type: "inline-radio" },
+      options: ["green", "amber", "red"],
+    },
   },
   parameters: { layout: "padded" },
 };
 
 const SUBTEXT = {
   green: "no open proposal — nothing moves without verified evidence",
-  amber: "candidate frozen behind a human approval — maker-checker, at the data layer",
+  amber:
+    "candidate frozen behind a human approval — maker-checker, at the data layer",
   red: "gate held the line — nothing was executed",
 };
 
@@ -22,7 +26,7 @@ const POSITIONS = [
   { ticker: "STU", qty: 500, last: "96.00", day: 0.15, weight: 42.5 },
 ];
 
-export const fusePanel = (state = "green") => `
+const fusePanel = (state = "green") => `
 <div style="--fuse: var(--fuse-${state}); max-width: 360px">
   <div class="panel fuse-panel">
     <h2>FUSE</h2>
@@ -42,7 +46,9 @@ const row = (p) => `
   <td>${p.qty}</td>
   <td>${p.last}</td>
   <td class="${p.day < 0 ? "day-pos" : "day-neg"}">
-    <span class="day-glyph" aria-hidden="true">${p.day < 0 ? "▼" : "▲"}</span> ${p.day.toFixed(2)}%</td>
+    <span class="day-glyph" aria-hidden="true">${
+  p.day < 0 ? "▼" : "▲"
+}</span> ${p.day.toFixed(2)}%</td>
   <td class="w-bar"><span class="w-track"><span class="w-fill" style="width:${p.weight}%"></span></span> ${p.weight}%</td>
 </tr>`;
 
@@ -50,10 +56,12 @@ const positionsPanel = (body, { busy = false } = {}) => `
 <div style="max-width: 360px">
   <div class="panel" id="pf-panel" aria-busy="${busy}">
     <h2>Portfolio <span class="muted">v0</span></h2>
-    ${busy
-      ? `<div class="pf-loading"><span class="sr-only">loading portfolio…</span>
+    ${
+  busy
+    ? `<div class="pf-loading"><span class="sr-only">loading portfolio…</span>
           <span class="skel-row"></span><span class="skel-row"></span><span class="skel-row"></span></div>`
-      : ""}
+    : ""
+}
     <table class="positions">
       <thead><tr><th>ticker</th><th>qty</th><th>last</th><th>day</th><th>weight</th></tr></thead>
       <tbody>${body}</tbody>
@@ -62,18 +70,34 @@ const positionsPanel = (body, { busy = false } = {}) => `
   </div>
 </div>`;
 
-export const FusePanelGreen = { name: "FUSE panel — green", render: () => fusePanel("green") };
-export const FusePanelAmber = { name: "FUSE panel — amber", render: () => fusePanel("amber") };
-export const FusePanelRed = { name: "FUSE panel — red", render: () => fusePanel("red") };
-export const FusePanel = { name: "FUSE panel (control)", render: ({ state }) => fusePanel(state), args: { state: "amber" } };
+export const FusePanelGreen = {
+  name: "FUSE panel — green",
+  render: () => fusePanel("green"),
+};
+export const FusePanelAmber = {
+  name: "FUSE panel — amber",
+  render: () => fusePanel("amber"),
+};
+export const FusePanelRed = {
+  name: "FUSE panel — red",
+  render: () => fusePanel("red"),
+};
+export const FusePanel = {
+  name: "FUSE panel (control)",
+  render: ({ state }) => fusePanel(state),
+  args: { state: "amber" },
+};
 
-export const PositionsTable = { render: () => positionsPanel(POSITIONS.map(row).join("")) };
+export const PositionsTable = {
+  render: () => positionsPanel(POSITIONS.map(row).join("")),
+};
 
 export const PositionsEmpty = {
   name: "Positions — empty",
-  render: () => positionsPanel(
-    '<tr><td colspan="5"><div class="empty-state">no open positions — this session starts flat</div></td></tr>',
-  ),
+  render: () =>
+    positionsPanel(
+      '<tr><td colspan="5"><div class="empty-state">no open positions — this session starts flat</div></td></tr>',
+    ),
 };
 
 export const PositionsLoading = {
@@ -91,7 +115,8 @@ const fillsPanel = (inner) => `
 
 export const FillsWithRows = {
   name: "Fills — with rows",
-  render: () => fillsPanel(`
+  render: () =>
+    fillsPanel(`
     <div class="fill-row"><span class="muted mono">run 1796418300000</span>
       <span class="leg sell">SELL 31 MEGA</span><span class="leg buy">BUY 31 SGOV</span>
       <span class="muted">cash $0</span></div>
@@ -102,7 +127,8 @@ export const FillsWithRows = {
 
 export const FillsEmpty = {
   name: "Fills — empty",
-  render: () => fillsPanel(
-    '<div class="empty-state">no trade fills yet — fills appear here the moment a gate lets one through</div>',
-  ),
+  render: () =>
+    fillsPanel(
+      '<div class="empty-state">no trade fills yet — fills appear here the moment a gate lets one through</div>',
+    ),
 };
