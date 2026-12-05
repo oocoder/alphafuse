@@ -45,9 +45,11 @@ One 60-90s recorded clip, screen-captured on the live lane with venue credits, l
 
 If the live lane misbehaves at the venue, the clip is the fallback proof and the demo stays twins.
 
-## 5. The 90-second video script (twins, offline, fixed pace)
+## 5. The 90-second demo script (twins, offline, fixed pace)
 
-Screen: the 3-column UI. VO lines below (house style, no em dashes). Reset (hotkey R) before the take.
+Where: any browser, https://alphafuse.vercel.app (hosted, single-bundle) or
+`deno task start` locally. Screen: the 3-column UI. VO lines below (house style,
+no em dashes). Reset (hotkey R) before the take.
 
 1. **0–10s, portfolio:** "This is AlphaFuse, a portfolio circuit-breaker guardian. The portfolio is paper, the agent is real, and authority lives in gates, not in the model."
 2. **10–35s, Verified Market Shock:** "A guidance cut on MEGA, verified against the retrieved source. The model proposed the trim. The fuse sized it: thirty-one shares, about five thousand dollars. Over the auto limit, so it waits for a human. I approve. Two legs: sell MEGA, buy the Treasury ETF. Executed, logged, hash-chained."

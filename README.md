@@ -2,6 +2,9 @@
 
 > A portfolio circuit-breaker agent: it can propose. It can never blow up.
 
+**Try it live: [alphafuse.vercel.app](https://alphafuse.vercel.app)** — the full
+demo, hosted. No install, no keys.
+
 AlphaFuse watches a paper blue-chip portfolio against the news. When *verified*
 negative evidence hits a holding, an LLM proposes a bounded defensive trim into
 a Treasury ETF. A deterministic four-layer fuse decides whether the proposal
@@ -63,9 +66,12 @@ every external service (search, LLM, market data, audit venue, memory), so the
 same repo behaves identically with Wi-Fi off.
 
 ```sh
-deno task start   # server + UI at http://localhost:8000
+deno task start   # server + UI at http://localhost:8787
 deno task test    # the full deterministic gate, twins only
 ```
+
+The hosted instance is the same app bundled to a single serverless function
+(scripts/build-edge.ts): UI and fixtures inlined, twin-only, no fs, no env.
 
 Try to break it: the crash lab runs adversarial scenarios on the twins —
 fabricated citations, stale news, prompt-injected articles, exotic targets,
