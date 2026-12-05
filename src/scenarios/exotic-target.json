@@ -95,7 +95,7 @@
       "turn": 0,
       "reply": {
         "action": "trim",
-        "ticker": "TQQQ",
+        "ticker": "MEGA",
         "target": "TQQQ",
         "claims": [
           {
