@@ -99,6 +99,7 @@ function money(n) {
 function renderShell() {
   if (!state) return;
   renderBadges();
+  renderTape();
   renderFuse(state.fuse);
   renderPortfolio();
   renderFills();
@@ -136,6 +137,22 @@ function renderFuse(color) {
   label.textContent = FUSE_WORD[color] || color;
   label.title = "fuse is " + color;
   $("fuse-sub").textContent = FUSE_SUBTEXT[color];
+  // the price strip repeats the fuse state in words
+  const word = document.querySelector("#tape .fuse-word");
+  if (word) { word.className = "fuse-word " + color; word.textContent = FUSE_WORD[color] || color; }
+}
+
+/* Price strip under the header: each holding's last price and move, cash, and
+   the fuse state. Everything on it is already in the snapshot. */
+function renderTape() {
+  const p = state.portfolio || { positions: [] };
+  const items = (p.positions || []).map((pos) => {
+    const last = pos.last === null ? "—" : pos.last.toFixed(2);
+    const move = pos.dayReturn === null ? "" : `<span class="${pos.dayReturn < 0 ? "day-pos" : "day-neg"}"><span aria-hidden="true">${pos.dayReturn < 0 ? "▼" : "▲"}</span> ${(pos.dayReturn * 100).toFixed(2)}%</span>`;
+    return `<span class="tape-item"><b>${escapeHtml(pos.ticker)}</b> ${last} ${move}</span>`;
+  }).join("");
+  $("tape").innerHTML = items + `<span class="tape-item"><b>Cash</b> ${money(p.cash)}</span>` +
+    `<span class="tape-fuse">Fuse <b class="fuse-word ${state.fuse}">${FUSE_WORD[state.fuse] || state.fuse}</b></span>`;
 }
 
 /* Chart series carry identity only, never state: a holding keeps the same
@@ -160,6 +177,9 @@ function renderPortfolio() {
   $("pf-loading").classList.add("hidden");
   const positions = p.positions || [];
   renderPortfolioSummary(p, positions);
+  // where the holdings come from: the simulated portfolio, or a paper one on live prices
+  $("source-name").textContent = (state.badges || {}).market === "live" ? "Paper portfolio, live prices" : "Simulated portfolio";
+  $("source-count").textContent = `${positions.length} ${positions.length === 1 ? "holding" : "holdings"} and cash`;
   $("cash").textContent = money(p.cash);
   $("pf-total").textContent = money(positions.reduce((s, pos) => s + (pos.value || 0), 0) + (p.cash || 0));
   if (positions.length === 0) {
