@@ -1,4 +1,7 @@
-import { type AuthorizedDecision, isAuthorizedDecision } from "../store/types.ts";
+import {
+  type AuthorizedDecision,
+  isAuthorizedDecision,
+} from "../fuse/authorize.ts";
 import {
   type AuditCell,
   AuditLog,

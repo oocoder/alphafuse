@@ -1,52 +1,26 @@
-import {
-  type AuthorizedDecision,
-  type CandidateHash,
-  constructAuthorizedDecision,
-  type SizedCandidate,
-} from "../src/types.ts";
+import type { AuthorizedDecision } from "../src/types.ts";
+import { authorize, type DecisionInput } from "../src/fuse/authorize.ts";
 
-const candidate: SizedCandidate = {
-  trimPercent: 0.1,
-  sellQty: 1,
-  notional: 100,
-  refPrice: 100,
-  severity: 0.7,
-  category: "guidance_cut",
-  target: "SGOV",
-};
-const candidateHash = "hash" as CandidateHash;
-
-// @ts-expect-error The module-private unique-symbol brand prevents forging.
-const forged: AuthorizedDecision = {
+const input: DecisionInput = {
   correlationId: "run_1",
-  candidate,
-  candidateHash,
   portfolioVersion: 0,
+  legs: [
+    { side: "sell", ticker: "MEGA", qty: 1, price: 100 },
+    { side: "buy", ticker: "SGOV", qty: 1, price: 99 },
+  ],
 };
+// @ts-expect-error The module-private unique-symbol brand prevents forging.
+const forged: AuthorizedDecision = input;
 void forged;
 
 Deno.test("AuthorizedDecision is minted only after both gates pass", () => {
-  const decision = constructAuthorizedDecision({
-    correlationId: "run_1",
-    candidate,
-    candidateHash,
-    portfolioVersion: 0,
-    l1Passed: true,
-    l2Passed: true,
-  });
-  if (!Object.isFrozen(decision) || !Object.isFrozen(decision.candidate)) {
+  const decision = authorize(input, { l1Passed: true, l2Passed: true });
+  if (!Object.isFrozen(decision) || !Object.isFrozen(decision.legs)) {
     throw new Error("authorized decision must be immutable");
   }
   let rejected = false;
   try {
-    constructAuthorizedDecision({
-      correlationId: "run_2",
-      candidate,
-      candidateHash,
-      portfolioVersion: 0,
-      l1Passed: true,
-      l2Passed: false,
-    });
+    authorize(input, { l1Passed: true, l2Passed: false });
   } catch {
     rejected = true;
   }

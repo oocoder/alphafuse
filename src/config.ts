@@ -14,6 +14,7 @@ export interface Config {
   maxTrimPercent: number;
   cooldownMs: number;
   theta: number;
+  newsFreshnessHours: number;
   dependencyTimeoutMs: number;
   targetWhitelist: readonly ["SGOV", "BIL"];
   serviceFlags: ServiceFlags;
@@ -28,6 +29,7 @@ const DEFAULTS = {
   maxTrimPercent: 15,
   cooldownMs: 24 * 60 * 60 * 1_000,
   theta: 0.35,
+  newsFreshnessHours: 72,
   dependencyTimeoutMs: 5_000,
   autoguardIntervalMs: 15_000,
 } as const;
@@ -92,7 +94,13 @@ export function configFromEnv(env: Env): Config {
       DEFAULTS.cooldownMs,
       0,
     ),
-    theta: numberValue(env, "ALPHAFUSE_THETA", DEFAULTS.theta, 0, 1),
+    theta: numberValue(env, "ALPHAFUSE_THETA", DEFAULTS.theta, 0.35, 1),
+    newsFreshnessHours: numberValue(
+      env,
+      "ALPHAFUSE_NEWS_FRESHNESS_HOURS",
+      DEFAULTS.newsFreshnessHours,
+      0,
+    ),
     dependencyTimeoutMs: numberValue(
       env,
       "ALPHAFUSE_DEPENDENCY_TIMEOUT_MS",

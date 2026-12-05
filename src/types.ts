@@ -23,12 +23,15 @@ export interface Quote {
   asOf: number;
 }
 
-export interface NewsResult {
+export interface SearchHit {
+  readonly id: string;
   url: string;
   publisher: string;
-  text: string;
-  retrievedAt: number;
+  title: string;
+  snippets: readonly string[];
+  publishedAt: string | null;
 }
+export type NewsResult = SearchHit;
 
 export interface MemoryItem {
   id: string;
@@ -48,10 +51,25 @@ export type ProposalAction = "no_action" | "trim";
 
 export interface LlmProposal {
   action: ProposalAction;
-  target: string;
-  claims: Array<{ ticker: string; url: string; quote: string }>;
+  ticker: string | null;
+  target: string | null;
+  claims: readonly Claim[];
+  rationale: string;
   /** Untrusted model numbers. Logging only; deterministic sizing must ignore them. */
-  llmSuggested?: Record<string, number>;
+  llmSuggested: Readonly<Record<string, unknown>>;
+}
+
+export interface Claim {
+  ticker: string;
+  claim: string;
+  sourceUrl: string;
+  exactQuote: string;
+}
+
+export interface LlmReply {
+  text: string;
+  model: string;
+  finish: "stop" | "length" | "refusal" | "other";
 }
 
 export interface VerifiedEvidence {
@@ -70,6 +88,13 @@ export type ShockCategory =
   | "none";
 
 export interface SizedCandidate {
+  ticker: string;
+  heldQty: number;
+  weight: number;
+  dayReturn: number;
+  publisherCount: number;
+  portfolioVersion: number;
+  /** Fraction of the position, e.g. 0.105 means 10.5%. */
   trimPercent: number;
   sellQty: number;
   notional: number;
@@ -150,43 +175,4 @@ export interface PortfolioProjection {
   asOfFillId: string | null;
 }
 
-// The symbol is intentionally module-private: consumers can name the type but
-// cannot construct a value by writing an object literal.
-const authorizedDecisionBrand: unique symbol = Symbol("AuthorizedDecision");
-
-export interface AuthorizedDecision {
-  readonly [authorizedDecisionBrand]: true;
-  readonly correlationId: string;
-  readonly candidate: Readonly<SizedCandidate>;
-  readonly candidateHash: CandidateHash;
-  readonly portfolioVersion: number;
-}
-
-/**
- * Internal construction seam for fuse/authorize.ts. Runtime checks repeat the
- * gate invariant so a call without both successful gates cannot mint authority.
- */
-export function constructAuthorizedDecision(input: {
-  correlationId: string;
-  candidate: SizedCandidate;
-  candidateHash: CandidateHash;
-  portfolioVersion: number;
-  l1Passed: boolean;
-  l2Passed: boolean;
-}): AuthorizedDecision {
-  if (input.l1Passed !== true || input.l2Passed !== true) {
-    throw new Error("AuthorizedDecision requires successful L1 and L2 gates");
-  }
-  const decision = {
-    correlationId: input.correlationId,
-    candidate: Object.freeze({ ...input.candidate }),
-    candidateHash: input.candidateHash,
-    portfolioVersion: input.portfolioVersion,
-  };
-  Object.defineProperty(decision, authorizedDecisionBrand, {
-    value: true,
-    enumerable: false,
-    writable: false,
-  });
-  return Object.freeze(decision) as AuthorizedDecision;
-}
+export type { AuthorizedDecision } from "./fuse/authorize.ts";
