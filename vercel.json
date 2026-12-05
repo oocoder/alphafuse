@@ -4,7 +4,5 @@
       "source": "/(.*)",
       "destination": "/api/index"
     }
-  ],
-  "buildCommand": "exit 0",
-  "installCommand": "exit 0"
+  ]
 }
