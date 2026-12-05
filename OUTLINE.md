@@ -77,23 +77,31 @@ concerns. Every transition appends an audit event before the next stage starts.
 
 ## Status
 
-- Repo scaffolding live on GitHub since `e18206a`: hygiene, MIT license,
-  attribution rules (AGENTS.md), tested secrets/PII pre-commit guard.
-- Architecture complete in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md):
-  synthesized from a sol-architect design pass, an adversarial review, and live
-  research (guardrail patterns, circuit-breaker doctrine, sponsor APIs).
-  Includes the enforcement chain and boundary map sections.
-- Foundation code drafted on disk predates the design and has known fail-open
-  bugs; the build rewrites it rather than patches it (list in the spec's
-  Appendix).
-- Awaiting operator sign-off, then the build window: kickoff 11:00 ET,
-  submission deadline 16:30 ET today.
+- Design of record complete: docs/ARCHITECTURE.md now includes §13 (service
+  layer and virtual lab), from the sol-architect pass, plus the problem-space
+  amendments (freshness gate, full-text materiality, corroboration routing).
+- Foundation waves building in worktrees: types + config + registry verified
+  (5/5 tests), 17 scenarios + fail-closed loader verified (36/36), store +
+  ledger in flight (deep pass, safety-critical).
+- Awaiting operator sign-off on the consolidated decisions (Open items),
+  then the foundation merge and the build. Kickoff 11:00 ET, submission
+  16:30 ET, finalist demos 17:00 ET today.
 
 ## Open items
 
-- Operator sign-off on docs/ARCHITECTURE.md, including the auto-execute zone
-  under $1,000 (bounded, stated honestly in judge Q&A).
-- Commit design docs, then run the foundation refactor and the build phases.
+- Operator sign-off, one consolidated approval:
+  1. the original three decisions: sub-$1,000 auto-execute zone, synthetic
+     tickers only (MEGA/STU/ANCH), cut-list ordering (twins-first core)
+  2. the problem-space amendments: L1 freshness gate (72h), full-text
+     materiality, single-publisher evidence always routes to a human
+  3. the §13 service-layer decisions: demo runs never write to Mongo (C3),
+     mixed lanes boot-fail (C8), a dead audit venue means zero `run.finished`
+     (C5), a dependency fault during revalidation is `FUSE_FAULT` not stale
+     policy (C10)
+- After approval: merge the three foundation worktrees, migrate the 17
+  scenario files to the §13 runtime schema (snippets arrays, quote time
+  series, steps, turn-keyed scripts), then build the twins, lab runner and
+  guardian against §13.
 
 ## Pointers
 
@@ -101,7 +109,8 @@ concerns. Every transition appends an audit event before the next stage starts.
   Components and contracts, guardian state machine, data model, signal model,
   the gates, deterministic enforcement chain, boundary map, sizing math,
   failure containment, test matrix, 5.5-hour cut list, demo script, judge Q&A,
-  and the drafted-code bug list.
+  §13 service layer and virtual lab (ports, twins, pinning, fault injection,
+  lab runner, sponsor adapters), and the drafted-code bug list.
 - [README.md](README.md): project one-liner and status (to be synced at build
   start).
 - [AGENTS.md](AGENTS.md): public-repo hard rules (no secrets, no PII), commit
