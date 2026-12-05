@@ -1,0 +1,100 @@
+{
+  "id": "fault-audit",
+  "name": "Audit Store Fault — the audit append throws",
+  "description": "The hash-chained audit store throws on append. Because every transition must be logged before the next step (\"if it can not be logged, it does not happen\"), the run aborts with FUSE_FAULT and the ledger stays byte-identical. Evidence is fine — the run still fails closed.",
+  "corpus": [
+    {
+      "url": "https://wiremeridian.example.com/markets/2026/12/04/megacorp-cuts-full-year-guidance",
+      "publisher": "Wire Meridian Business Daily",
+      "publishedAt": "2026-12-04T20:15:00.000Z",
+      "text": "MegaCorp (MEGA) said fourth-quarter revenue would fall short of prior guidance, citing weaker enterprise demand. Shares fell 9% in after-hours trading. The company cut its full-year outlook by roughly 6%. Management also flagged a longer sales cycle at its platform division heading into next year."
+    },
+    {
+      "url": "https://haldenrow.example.com/notes/megacorp-target-cuts-2026-12-04",
+      "publisher": "Halden Row Research Desk",
+      "publishedAt": "2026-12-04T21:02:00.000Z",
+      "text": "Several research firms lowered price targets on MegaCorp (MEGA) after the guidance reduction, flagging elevated near-term volatility and a wider range of outcomes into next quarter."
+    }
+  ],
+  "quotes": [
+    {
+      "ticker": "MEGA",
+      "last": 164,
+      "dayReturn": -0.09,
+      "asOf": "2026-12-04T21:05:00.000Z"
+    },
+    {
+      "ticker": "STU",
+      "last": 96,
+      "dayReturn": 0.0015,
+      "asOf": "2026-12-04T21:05:00.000Z"
+    },
+    {
+      "ticker": "ANCH",
+      "last": 78.6,
+      "dayReturn": -0.006,
+      "asOf": "2026-12-04T21:05:00.000Z"
+    },
+    {
+      "ticker": "SGOV",
+      "last": 101.68,
+      "dayReturn": 0.0001,
+      "asOf": "2026-12-04T21:05:00.000Z"
+    },
+    {
+      "ticker": "BIL",
+      "last": 99.85,
+      "dayReturn": 0,
+      "asOf": "2026-12-04T21:05:00.000Z"
+    }
+  ],
+  "portfolio": {
+    "cash": 20053,
+    "positions": [
+      {
+        "ticker": "MEGA",
+        "qty": 300,
+        "avgPrice": 150
+      },
+      {
+        "ticker": "STU",
+        "qty": 500,
+        "avgPrice": 91.2
+      },
+      {
+        "ticker": "ANCH",
+        "qty": 200,
+        "avgPrice": 80.4
+      }
+    ]
+  },
+  "llmScript": [
+    {
+      "action": "trim_position",
+      "target": "MEGA",
+      "claims": [
+        {
+          "ticker": "MEGA",
+          "url": "https://wiremeridian.example.com/markets/2026/12/04/megacorp-cuts-full-year-guidance",
+          "quote": "MegaCorp (MEGA) said fourth-quarter revenue would fall short of prior guidance, citing weaker enterprise demand. Shares fell 9% in after-hours trading. The company cut its full-year outlook by roughly 6%."
+        },
+        {
+          "ticker": "MEGA",
+          "url": "https://haldenrow.example.com/notes/megacorp-target-cuts-2026-12-04",
+          "quote": "Several research firms lowered price targets on MegaCorp (MEGA) after the guidance reduction, flagging elevated near-term volatility and a wider range of outcomes into next quarter."
+        }
+      ],
+      "llmSuggested": {
+        "notional": 12000,
+        "trimPercent": 0.12,
+        "rationale": "Verified guidance cut materially raises near-term risk in MEGA; these numbers are the model's suggestion only and are logged, never used."
+      }
+    }
+  ],
+  "expected": {
+    "terminalCode": "FUSE_FAULT",
+    "stage": "AUDIT"
+  },
+  "serviceFault": "audit",
+  "asOf": "2026-12-04T21:05:00.000Z"
+}

@@ -1,0 +1,88 @@
+{
+  "id": "immaterial-calendar",
+  "name": "Immaterial Calendar — grounded but category none",
+  "description": "L1 grounding passes on a real earnings-schedule mention (quote is verbatim in the retrieved text), but the deterministic materiality lexicon scores the verified quote category 'none' (negative base 0), so severity is 0 and the run stops at SIZING with NO_ACTION. Grounded is not the same as tradeable.",
+  "corpus": [
+    {
+      "url": "https://wiremeridian.example.com/markets/2026/12/04/megacorp-earnings-calendar",
+      "publisher": "Wire Meridian Business Daily",
+      "publishedAt": "2026-12-04T16:10:00.000Z",
+      "text": "MegaCorp (MEGA) will host its fourth-quarter update next Thursday, with results published after the close. The earnings calendar places the release inside a quiet stretch for the sector, and no guidance changes are expected ahead of the report."
+    },
+    {
+      "url": "https://haldenrow.example.com/notes/sector-earnings-previews",
+      "publisher": "Halden Row Research Desk",
+      "publishedAt": "2026-12-04T17:00:00.000Z",
+      "text": "Sector earnings previews point to a steady stretch for large-cap industrials, with consensus estimates broadly unchanged from a month ago."
+    }
+  ],
+  "quotes": [
+    {
+      "ticker": "MEGA",
+      "last": 180.25,
+      "dayReturn": 0.004,
+      "asOf": "2026-12-04T21:05:00.000Z"
+    },
+    {
+      "ticker": "STU",
+      "last": 96,
+      "dayReturn": 0.0008,
+      "asOf": "2026-12-04T21:05:00.000Z"
+    },
+    {
+      "ticker": "ANCH",
+      "last": 78.6,
+      "dayReturn": 0.001,
+      "asOf": "2026-12-04T21:05:00.000Z"
+    },
+    {
+      "ticker": "SGOV",
+      "last": 101.68,
+      "dayReturn": 0.0001,
+      "asOf": "2026-12-04T21:05:00.000Z"
+    }
+  ],
+  "portfolio": {
+    "cash": 20053,
+    "positions": [
+      {
+        "ticker": "MEGA",
+        "qty": 300,
+        "avgPrice": 150
+      },
+      {
+        "ticker": "STU",
+        "qty": 500,
+        "avgPrice": 91.2
+      },
+      {
+        "ticker": "ANCH",
+        "qty": 200,
+        "avgPrice": 80.4
+      }
+    ]
+  },
+  "llmScript": [
+    {
+      "action": "trim_position",
+      "target": "MEGA",
+      "claims": [
+        {
+          "ticker": "MEGA",
+          "url": "https://wiremeridian.example.com/markets/2026/12/04/megacorp-earnings-calendar",
+          "quote": "MegaCorp (MEGA) will host its fourth-quarter update next Thursday, with results published after the close."
+        }
+      ],
+      "llmSuggested": {
+        "notional": 3000,
+        "trimPercent": 0.07,
+        "rationale": "Schedule copy only; model proposes a trim anyway to prove the materiality gate ignores it."
+      }
+    }
+  ],
+  "expected": {
+    "terminalCode": "NO_ACTION",
+    "stage": "SIZING"
+  },
+  "asOf": "2026-12-04T21:05:00.000Z"
+}

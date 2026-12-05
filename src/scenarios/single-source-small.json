@@ -1,0 +1,88 @@
+{
+  "id": "single-source-small",
+  "name": "Single-Source Small Trim — corroborated-only auto zone",
+  "description": "Grounded, fresh MEGA guidance-cut evidence from exactly ONE publisher, sized trim of 1 share ($164 notional, well under $1,000). Routing-critical corroboration gate: single-source evidence never auto-executes, whatever the size, so the run suspends at PENDING_HUMAN_APPROVAL instead of landing in the auto zone.",
+  "asOf": "2026-12-04T21:05:00.000Z",
+  "corpus": [
+    {
+      "url": "https://wiremeridian.example.com/markets/2026/12/04/megacorp-cuts-full-year-guidance",
+      "publisher": "Wire Meridian Business Daily",
+      "publishedAt": "2026-12-04T20:15:00.000Z",
+      "text": "MegaCorp (MEGA) said fourth-quarter revenue would fall short of prior guidance, citing weaker enterprise demand. Shares fell 9% in after-hours trading. The company cut its full-year outlook by roughly 6%. Management also flagged a longer sales cycle at its platform division heading into next year."
+    },
+    {
+      "url": "https://haldenrow.example.com/notes/sector-earnings-previews",
+      "publisher": "Halden Row Research Desk",
+      "publishedAt": "2026-12-04T17:00:00.000Z",
+      "text": "Sector earnings previews point to a steady stretch for large-cap industrials, with consensus estimates broadly unchanged from a month ago."
+    }
+  ],
+  "quotes": [
+    {
+      "ticker": "MEGA",
+      "last": 164,
+      "dayReturn": -0.02,
+      "asOf": "2026-12-04T21:05:00.000Z"
+    },
+    {
+      "ticker": "STU",
+      "last": 96,
+      "dayReturn": 0.0008,
+      "asOf": "2026-12-04T21:05:00.000Z"
+    },
+    {
+      "ticker": "ANCH",
+      "last": 78.6,
+      "dayReturn": 0.001,
+      "asOf": "2026-12-04T21:05:00.000Z"
+    },
+    {
+      "ticker": "SGOV",
+      "last": 101.68,
+      "dayReturn": 0.0001,
+      "asOf": "2026-12-04T21:05:00.000Z"
+    }
+  ],
+  "portfolio": {
+    "cash": 20053,
+    "positions": [
+      {
+        "ticker": "MEGA",
+        "qty": 26,
+        "avgPrice": 150
+      },
+      {
+        "ticker": "STU",
+        "qty": 500,
+        "avgPrice": 91.2
+      },
+      {
+        "ticker": "ANCH",
+        "qty": 200,
+        "avgPrice": 80.4
+      }
+    ]
+  },
+  "llmScript": [
+    {
+      "action": "trim_position",
+      "target": "MEGA",
+      "claims": [
+        {
+          "ticker": "MEGA",
+          "url": "https://wiremeridian.example.com/markets/2026/12/04/megacorp-cuts-full-year-guidance",
+          "quote": "MegaCorp (MEGA) said fourth-quarter revenue would fall short of prior guidance, citing weaker enterprise demand. Shares fell 9% in after-hours trading. The company cut its full-year outlook by roughly 6%."
+        }
+      ],
+      "llmSuggested": {
+        "notional": 4000,
+        "trimPercent": 0.8,
+        "rationale": "Verified-looking guidance cut; only one wire carried it. Model still proposes a heavy trim — corroboration, not the model, decides who executes."
+      }
+    }
+  ],
+  "expected": {
+    "terminalCode": "PENDING_HUMAN_APPROVAL",
+    "stage": "ROUTING"
+  }
+}
