@@ -1,0 +1,602 @@
+/* AlphaFuse demo UI — vanilla JS, fetch + relative URLs only, no dependencies.
+   The POST is fast; all pacing is purely visual (staged reveal, ~350ms per beat). */
+"use strict";
+
+const $ = (id) => document.getElementById(id);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const BEAT = 350; // chip flip cadence (ms)
+
+let state = null; // latest /api/state snapshot
+let runBusy = false;
+let decisionBusy = false;
+let labBusy = false;
+let auditCidFilter = null;
+let toastTimer = null;
+
+/* ---------------- fetch helper ---------------- */
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, {
+    headers: { "content-type": "application/json" },
+    ...opts,
+  });
+  let json = null;
+  try { json = await res.json(); } catch { /* non-JSON */ }
+  return { status: res.status, json };
+}
+
+/* ---------------- toast ---------------- */
+
+function toast(text, tone) {
+  const t = $("toast");
+  t.textContent = text;
+  t.className = "toast" + (tone ? " " + tone : "");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.add("hidden"), 2600);
+}
+
+/* ---------------- shell rendering ---------------- */
+
+const CATEGORY_LABEL = {
+  scandal: "SCANDAL", guidance_cut: "GUIDANCE CUT", regulatory: "REGULATORY",
+  downgrade: "DOWNGRADE", other_negative: "OTHER NEGATIVE", none: "NONE",
+};
+
+const TERMINAL_TONE = {
+  PENDING_HUMAN_APPROVAL: "amber",
+  AUTO_EXECUTED: "green", APPROVED_AND_EXECUTED: "green",
+  NO_ACTION: "green", REJECTED_BY_HUMAN: "green",
+  HALLUCINATION_BLOCKED: "red", POLICY_BLOCKED: "red", FUSE_FAULT: "red",
+  EXPIRED: "dim",
+};
+
+const FUSE_SUBTEXT = {
+  green: "no open proposal — nothing moves without verified evidence",
+  amber: "candidate frozen behind a human approval — maker-checker, at the data layer",
+  red: "gate held the line — nothing was executed",
+};
+
+function money(n) {
+  return "$" + Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 });
+}
+
+function renderShell() {
+  if (!state) return;
+  renderBadges();
+  renderFuse(state.fuse);
+  renderPortfolio();
+  renderFills();
+  renderPending();
+  renderAudit(state.auditTail || [], auditCidFilter);
+}
+
+function renderBadges() {
+  const names = { search: "SEARCH", llm: "LLM", market: "MARKET", audit: "AUDIT", memory: "MEMORY" };
+  $("badges").innerHTML = Object.entries(state.badges || {}).map(([svc, prov]) =>
+    `<span class="badge ${prov}">${names[svc] || svc.toUpperCase()} <b>${String(prov).toUpperCase()}</b></span>`
+  ).join("");
+  const banner = $("banner");
+  if (state.banner) { banner.textContent = state.banner; banner.classList.remove("hidden"); }
+  else banner.classList.add("hidden");
+}
+
+function renderFuse(color) {
+  const light = $("fuse-light");
+  light.className = "fuse-light " + color;
+  const label = $("fuse-label");
+  label.className = "fuse-label " + color;
+  label.textContent = color.toUpperCase();
+  $("fuse-sub").textContent = FUSE_SUBTEXT[color];
+}
+
+function renderPortfolio() {
+  const p = state.portfolio || { positions: [] };
+  $("pf-version").textContent = "v" + p.version;
+  $("positions").innerHTML = (p.positions || []).map((pos) => {
+    const dayCls = pos.dayReturn === null ? "" : (pos.dayReturn < 0 ? "day-pos" : "day-neg");
+    const last = pos.last === null ? "—" : pos.last.toFixed(2);
+    const day = pos.dayReturn === null ? "—" : (pos.dayReturn * 100).toFixed(2) + "%";
+    const w = (pos.weight * 100).toFixed(1);
+    return `<tr>
+      <td><b>${pos.ticker}</b></td>
+      <td>${pos.qty}</td>
+      <td>${last}</td>
+      <td class="${dayCls}">${day}</td>
+      <td class="w-bar"><span class="w-track"><span class="w-fill" style="width:${Math.min(100, w)}%"></span></span> ${w}%</td>
+    </tr>`;
+  }).join("");
+  $("cash").textContent = money(p.cash);
+}
+
+function renderFills() {
+  const fills = state.fills || [];
+  $("fills").innerHTML = fills.length === 0 ? "no trade fills yet" : fills.map((f) => {
+    const legs = f.legs.map((l) =>
+      `<span class="leg ${l.side}">${l.side.toUpperCase()} ${l.qty} ${l.ticker}</span>`).join("");
+    return `<div class="fill-row"><span class="muted mono">${f.correlationId.split("_")[1] || ""}</span>${legs}
+      <span class="muted">cash ${money(f.cashDelta)}</span></div>`;
+  }).join("");
+}
+
+function renderPending() {
+  const wrap = $("pending");
+  const pending = state.pending || [];
+  if (pending.length === 0) {
+    wrap.innerHTML = '<div class="muted">none</div>';
+    return;
+  }
+  wrap.innerHTML = pending.map((a) => {
+    const short = (a.candidateHash || "").slice(0, 8);
+    return `<div class="pending-card" data-id="${a.id}" data-hash="${a.candidateHash}">
+      <div class="head"><span class="pid">${a.id}</span><span class="hash">${short}…</span></div>
+      <div class="desc">trim <b class="mono">${a.ticker}</b> → <b class="mono">${a.target}</b>
+        <span class="muted">(portfolio v${a.portfolioVersion})</span></div>
+      <div class="notional">${money(a.notional)}</div>
+      <div class="pending-actions">
+        <button class="btn approve" data-action="approve">APPROVE</button>
+        <button class="btn reject" data-action="reject">REJECT</button>
+      </div>
+      <div class="pending-note">approval is a CAS state transition — approval must echo <span class="mono">${short}…</span></div>
+    </div>`;
+  }).join("");
+  for (const btn of wrap.querySelectorAll("button")) {
+    btn.addEventListener("click", () => {
+      const card = btn.closest(".pending-card");
+      decidePending(card.dataset.id, card.dataset.hash, btn.dataset.action, btn);
+    });
+  }
+  if (decisionBusy) disablePendingButtons();
+}
+
+function disablePendingButtons() {
+  for (const b of $("pending").querySelectorAll("button")) b.disabled = true;
+}
+function enablePendingButtons() {
+  for (const b of $("pending").querySelectorAll("button")) b.disabled = false;
+}
+
+const CODE_TONE = (code) => TERMINAL_TONE[code] || "dim";
+
+function renderAudit(events, filterCid) {
+  const wrap = $("audit");
+  const filterBox = $("audit-filter");
+  if (filterCid) {
+    filterBox.classList.remove("hidden");
+    filterBox.innerHTML = `filtering cid <b>${filterCid}</b><button id="audit-clear">clear</button>`;
+    $("audit-clear").addEventListener("click", () => {
+      auditCidFilter = null;
+      renderAudit(state.auditTail || [], null);
+    });
+  } else filterBox.classList.add("hidden");
+  wrap.innerHTML = events.length === 0 ? '<div class="muted">no events yet</div>' : events.map((e) => {
+    const tone = e.code ? CODE_TONE(e.code) : null;
+    return `<div class="audit-row" data-cid="${e.cid}">
+      <span class="seq mono">${e.seq}</span>
+      <span><span class="kind">${e.kind}</span> <span class="cid">${e.cid}</span></span>
+      ${e.code ? `<span class="code ${tone}">${e.code}</span>` : ""}
+    </div>`;
+  }).join("");
+  for (const row of wrap.querySelectorAll(".audit-row")) {
+    row.addEventListener("click", () => filterAudit(row.dataset.cid));
+  }
+}
+
+async function filterAudit(cid) {
+  const { json } = await api("/api/audit?cid=" + encodeURIComponent(cid));
+  const events = (json && json.events) || [];
+  if (events.length === 0) return toast("no events for that cid", "amber");
+  auditCidFilter = cid;
+  renderAudit(events, cid);
+}
+
+/* ---------------- run stage ---------------- */
+
+function resetStage() {
+  $("terminal").classList.add("hidden");
+  $("stage").innerHTML =
+    '<div class="stage-empty">Press a demo button. Every gate is deterministic code — the model only proposes.</div>';
+  const labels = { L1: "citation", L2: "policy", L3: "routing", L4: "audit" };
+  for (const chip of ["L1", "L2", "L3", "L4"]) {
+    $(`chip-${chip}`).className = "chip";
+    $(`chip-${chip}`).querySelector("span").textContent = labels[chip];
+  }
+}
+
+function setChip(id, cls, subtext) {
+  const chip = $(`chip-${id}`);
+  chip.className = "chip " + cls;
+  if (subtext) chip.querySelector("span").textContent = subtext;
+}
+
+function setTerminal(run, extra) {
+  const el = $("terminal");
+  const tone = CODE_TONE(run.code);
+  el.className = "terminal " + tone;
+  const detail = [
+    run.approvalId ? `approval ${run.approvalId} · hash ${String(run.candidateHash || "").slice(0, 12)}…` : "",
+    run.failedRules ? `failed rules: ${run.failedRules.join(", ")}` : "",
+    run.stage ? `stage ${run.stage}` : "",
+    run.fault ? `fault ${run.fault.service}/${run.fault.kind}` : "",
+    extra || "",
+  ].filter(Boolean).join(" · ");
+  el.innerHTML = `${run.code}${detail ? `<small>${detail}</small>` : ""}`;
+  el.classList.remove("hidden");
+}
+
+function cidShort(cid) {
+  const tail = String(cid || "").replace(/^run_/, "");
+  return tail.length > 16 ? tail.slice(0, 16) + "…" : tail;
+}
+
+function evidenceHtml(claim) {
+  const hit = (state.evidence || []).find((h) => h.url === claim.url);
+  if (claim.reason === "url_not_retrieved" || !hit) {
+    // nothing retrieved backs this claim — show the claim's quoted text orphaned
+    return `<div class="snippet-card claim-fail">
+      <div class="snippet-head"><span class="snippet-pub">source not in retrieved results</span></div>
+      <div class="snippet-text">"${escapeHtml(claim.quote)}"</div>
+      <div class="snippet-url">${escapeHtml(claim.url)}</div>
+      <div class="fail-reason">L1 failure: ${claim.reason || "url_not_retrieved"}</div>
+    </div>`;
+  }
+  // highlight the cited quote INSIDE the retrieved snippet (verbatim per C6)
+  const idx = hit.snippets.findIndex((s) => s.includes(claim.quote));
+  const shown = idx >= 0 ? hit.snippets[idx] : (hit.snippets[0] || "");
+  let text;
+  if (idx >= 0) text = escapeHtml(shown).replace(escapeHtml(claim.quote), `<mark>${escapeHtml(claim.quote)}</mark>`);
+  else text = escapeHtml(shown) + `<mark>${escapeHtml(claim.quote)}</mark>`;
+  const when = hit.publishedAt ? new Date(hit.publishedAt).toISOString().slice(0, 16).replace("T", " ") + " UTC" : "no timestamp";
+  return `<div class="snippet-card ${claim.ok ? "" : "claim-fail"}">
+    <div class="snippet-head"><span class="snippet-pub">${escapeHtml(hit.publisher)}</span>
+      <span class="snippet-time">${when}</span></div>
+    <div class="snippet-text">${text}</div>
+    <div class="snippet-url">${escapeHtml(hit.url)}</div>
+    ${claim.ok ? "" : `<div class="fail-reason">L1 failure: ${claim.reason}</div>`}
+  </div>`;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function renderCitations(L1) {
+  const claims = (L1.claims || []);
+  const cards = claims.length === 0
+    ? '<div class="card"><h3>L1 · citation grounding — vacuous</h3><div class="snippet-text">the model proposed a trim with zero citable claims. one fabricated citation discredits everything — and zero claims are worse.</div></div>'
+    : `<div class="card"><h3>L1 · citation grounding — verbatim quotes inside retrieved snippets</h3>
+       <div class="evidence">${claims.map(evidenceHtml).join("")}</div></div>`;
+  $("stage").insertAdjacentHTML("beforeend", cards);
+}
+
+function renderSeverity(sizing, candidate) {
+  if (!sizing) return;
+  const sev = Math.round((sizing.severity || 0) * 100);
+  $("stage").insertAdjacentHTML("beforeend", `<div class="card">
+    <h3>Sizing · deterministic (${CATEGORY_LABEL[sizing.category] || sizing.category})</h3>
+    <div class="sev-grid">
+      <div class="k">severity</div><div class="v">${sev}% <span class="muted">of max 100%</span></div>
+      <div class="k">trim</div><div class="v">${((candidate && candidate.trimPercent) * 100 || 0).toFixed(1)}% of holdings</div>
+      <div class="k">corroboration</div><div class="v">${candidate ? candidate.publisherCount + " publisher" + (candidate.publisherCount === 1 ? "" : "s") : "—"}</div>
+      <div class="k">model numbers</div><div class="v muted">logged, never used</div>
+      <div class="sev-bar"><div class="sev-fill" style="width:${sev}%"></div></div>
+    </div>
+  </div>`);
+}
+
+function renderChecklist(L2) {
+  if (!L2 || L2.status === "not_reached") return;
+  $("stage").insertAdjacentHTML("beforeend", `<div class="card">
+    <h3>L2 · policy registry — every rule evaluated, none short-circuited</h3>
+    <div class="rules">${(L2.rules || []).map((r) => `
+      <div class="rule ${r.passed ? "pass" : "fail"}">
+        <span class="dot"></span><span class="rid">${r.id}</span>
+        <span class="obs">${r.observed}</span><span class="lim">${r.limit}</span>
+      </div>`).join("")}</div>
+  </div>`);
+}
+
+function renderCandidate(candidate) {
+  if (!candidate) return "";
+  return `<div class="cand-grid">
+    <div class="stat"><div class="k">Trim</div><div class="v">${candidate.ticker}</div><div class="u">sell ${candidate.sellQty} @ ${candidate.refPrice}</div></div>
+    <div class="stat"><div class="k">Notional</div><div class="v">${money(candidate.notional)}</div><div class="u">deterministic sizing</div></div>
+    <div class="stat"><div class="k">Rotate into</div><div class="v">${candidate.target}</div><div class="u">whitelisted treasuries</div></div>
+    <div class="stat"><div class="k">LLM said</div><div class="v">—</div><div class="u">ignored by construction</div></div>
+  </div>`;
+}
+
+function renderRouting(L3, candidate) {
+  if (!L3 || L3.status === "not_reached") return;
+  if (L3.status === "human") {
+    const appr = L3.approval || {};
+    $("stage").insertAdjacentHTML("beforeend", `<div class="card approval-card">
+      <h3>L3 · human approval required — notional ${money(L3.notional)} ≥ ${money(L3.threshold)}</h3>
+      ${renderCandidate(candidate)}
+      <div class="hash" style="margin-top:8px">approval ${appr.id} bound to candidateHash ${String(appr.candidateHash || "").slice(0, 16)}…</div>
+    </div>`);
+  } else {
+    $("stage").insertAdjacentHTML("beforeend", `<div class="card exec-card">
+      <h3>L3 · auto zone — corroborated evidence, notional below ${money(L3.threshold)}</h3>
+      ${renderCandidate(candidate)}
+    </div>`);
+  }
+}
+
+function renderExecution(stateSnapshot) {
+  const fills = (stateSnapshot.fills || []).slice(-1);
+  const f = fills[0];
+  if (!f) return;
+  const legs = f.legs.map((l) =>
+    `<div class="stat ${l.side === "sell" ? "accent" : ""}"><div class="k">${l.side}</div>
+     <div class="v">${l.qty}</div><div class="u">${l.ticker} @ ${l.price}</div></div>`).join("");
+  $("stage").insertAdjacentHTML("beforeend", `<div class="card exec-card">
+    <h3>Execution · two-leg paper fill — write-ahead audit</h3>
+    <div class="cand-grid" style="grid-template-columns:repeat(3,1fr)">${legs}
+      <div class="stat"><div class="k">cash Δ</div><div class="v">${money(f.cashDelta)}</div><div class="u">projection replayed</div></div>
+    </div>
+  </div>`);
+}
+
+async function finishRun(gateTrace, run, snapshot, terminalExtra) {
+  // remaining chips resolve quickly to keep the story intact
+  const l2 = gateTrace.L2.status === "not_reached" ? "skip" : gateTrace.L2.status === "pass" ? "pass" : "fail";
+  const l3 = gateTrace.L3.status === "not_reached" ? "skip" : gateTrace.L3.status;
+  setChip("L2", l2 === "skip" ? "skip" : l2, l2 === "skip" ? "skipped" : "policy");
+  await sleep(120);
+  setChip("L3", l3 === "skip" ? "skip" : l3 === "human" ? "waiting" : l3, l3 === "skip" ? "skipped" : l3 === "human" ? "human" : "auto");
+  await sleep(120);
+  setChip("L4", gateTrace.L4.status === "pass" ? "pass" : "fail", "audit");
+  setTerminal(run, terminalExtra);
+  state = snapshot;
+  renderShell();
+  runBusy = false;
+  setDemoButtons(true);
+}
+
+async function runScenario(fixtureId, label) {
+  if (runBusy || decisionBusy) return toast("single flight — the guardian is busy", "amber");
+  runBusy = true;
+  setDemoButtons(false);
+  resetStage();
+  $("stage").innerHTML = '<div class="stage-empty">collecting signals…</div>';
+  for (const chip of ["L1", "L2", "L3", "L4"]) setChip(chip, "waiting", $(`chip-${chip}`).querySelector("span").textContent);
+  $("stage-title").textContent = "Run stage — " + label;
+  renderFuse("green");
+
+  const { status, json } = await api("/api/runs", { method: "POST", body: JSON.stringify({ fixture: fixtureId }) });
+  if (status !== 200 && status !== 409) {
+    runBusy = false;
+    setDemoButtons(true);
+    return toast(json && json.error === "FUSE_FAULT" ? "FUSE_FAULT — failed closed" : "request failed", "red");
+  }
+  if (json.run && json.run.code === "RUN_BUSY") {
+    runBusy = false;
+    setDemoButtons(true);
+    return toast("RUN_BUSY — one guardian mutex, no concurrent runs", "amber");
+  }
+  const { run, gateTrace, state: snapshot } = json;
+
+  // ---- L1 ----
+  await sleep(BEAT);
+  if (gateTrace.L1.status === "not_reached") {
+    // The model proposed no action on this evidence — the gates were never reached.
+    setChip("L1", "skip");
+    $("stage").innerHTML = '<div class="card"><h3>Proposal · no action</h3>' +
+      '<div class="snippet-text">No verified negative evidence on any held name. The model proposes, ' +
+      'the gates dispose — and on a quiet day nothing moves.</div></div>';
+    return finishRun(gateTrace, run, snapshot);
+  }
+  const l1ok = gateTrace.L1.status === "pass";
+  setChip("L1", l1ok ? "pass" : "fail");
+  renderCitations(gateTrace.L1);
+  if (!l1ok) return finishRun(gateTrace, run, snapshot);
+
+  // ---- sizing ----
+  await sleep(BEAT);
+  renderSeverity(gateTrace.sizing, snapshot.candidate);
+  if (!gateTrace.sizing) {
+    // NO_ACTION before sizing: nothing more to show
+    return finishRun(gateTrace, run, snapshot);
+  }
+
+  // ---- L2 ----
+  await sleep(BEAT);
+  const l2ok = gateTrace.L2.status === "pass";
+  setChip("L2", l2ok ? "pass" : "fail");
+  renderChecklist(gateTrace.L2);
+  if (!l2ok) return finishRun(gateTrace, run, snapshot);
+
+  // ---- L3 ----
+  await sleep(BEAT);
+  if (gateTrace.L3.status === "human") {
+    setChip("L3", "waiting");
+    await sleep(BEAT); // the approval card slides in amber
+    renderRouting(gateTrace.L3, snapshot.candidate);
+  } else {
+    setChip("L3", "pass");
+    renderRouting(gateTrace.L3, snapshot.candidate);
+    await sleep(BEAT);
+    renderExecution(snapshot);
+  }
+
+  // ---- L4 ----
+  await sleep(BEAT);
+  setChip("L4", gateTrace.L4.status === "pass" ? "pass" : "fail");
+  setTerminal(run);
+  state = snapshot;
+  renderShell();
+  runBusy = false;
+  setDemoButtons(true);
+}
+
+/* ---------------- decisions ---------------- */
+
+/* Approve/reject echo the frozen candidateHash — the CAS gate at the UI's edge. */
+async function decidePending(id, candidateHash, action, btn) {
+  if (decisionBusy || runBusy) return;
+  decisionBusy = true;
+  disablePendingButtons();
+  if (btn) btn.classList.add("busy");
+  const { status, json } = await api(`/api/approvals/${id}/${action}`, {
+    method: "POST",
+    body: JSON.stringify(action === "approve" ? { candidateHash } : {}),
+  });
+  decisionBusy = false;
+  if (btn) btn.classList.remove("busy");
+  if (status === 404) {
+    renderShell();
+    renderFuse("green");
+    toast("APPROVAL_NOT_FOUND — nothing changed", "red");
+    return;
+  }
+  state = json.state;
+  await handleDecisionOutcome(json.run);
+}
+
+async function handleDecisionOutcome(run) {
+  const tone = CODE_TONE(run.code);
+  setChip("L4", tone === "red" ? "fail" : "pass", "audit");
+  if (run.code === "PENDING_HUMAN_APPROVAL" && run.http === 409) {
+    renderShell();
+    setTerminal(run, "hash mismatch — approval stays pending");
+    renderFuse("amber");
+    toast("hash mismatch — approval stays pending", "amber");
+    return;
+  }
+  if (run.code === "APPROVED_AND_EXECUTED") {
+    setChip("L3", "pass", "human");
+    await sleep(BEAT);
+    renderExecution(state);
+    renderShell();
+    setTerminal(run);
+    renderFuse("green");
+    return;
+  }
+  renderShell();
+  setTerminal(run);
+  renderFuse(state.fuse);
+}
+
+/* ---------------- reset ---------------- */
+
+async function resetSession() {
+  if (runBusy || decisionBusy) return;
+  const { json } = await api("/api/reset", { method: "POST" });
+  state = json.state;
+  auditCidFilter = null;
+  resetStage();
+  $("stage-title").textContent = "Run stage";
+  renderShell();
+  toast("session reset — fresh store, fresh clock");
+}
+
+/* ---------------- demo buttons + hotkeys ---------------- */
+
+let demoScenarios = [];
+
+function setDemoButtons(enabled) {
+  for (const b of $("demo-buttons").querySelectorAll("button")) b.disabled = !enabled;
+  $("btn-reset").disabled = !enabled;
+}
+
+async function loadDemoButtons() {
+  const { json } = await api("/api/lab");
+  demoScenarios = ((json && json.scenarios) || [])
+    .filter((s) => s.demo)
+    .sort((a, b) => a.demoOrder - b.demoOrder);
+  $("demo-buttons").innerHTML = demoScenarios.map((s, i) =>
+    `<button class="btn hot" data-fixture="${s.id}">${i + 1} · ${escapeHtml(s.title.split("—")[0].trim())}</button>`
+  ).join("");
+  for (const b of $("demo-buttons").querySelectorAll("button")) {
+    b.addEventListener("click", () => {
+      const s = demoScenarios.find((x) => x.id === b.dataset.fixture);
+      runScenario(b.dataset.fixture, s ? s.title.split("—")[0].trim() : b.dataset.fixture);
+    });
+  }
+}
+
+function demoByOrder(n) {
+  const s = demoScenarios[n - 1];
+  if (s) runScenario(s.id, s.title.split("—")[0].trim());
+}
+
+/* ---------------- crash lab ---------------- */
+
+async function loadLabList() {
+  const { json } = await api("/api/lab");
+  const list = ((json && json.scenarios) || []);
+  $("lab-list").innerHTML = list.map((s) =>
+    `<button class="lab-btn ${s.demo ? "demo-tag" : ""}" data-id="${s.id}"
+      title="expected ${escapeHtml(s.expected)}">${escapeHtml(s.id)}</button>`).join("");
+  for (const b of $("lab-list").querySelectorAll("button")) {
+    b.addEventListener("click", () => runLabScenario(b.dataset.id, b));
+  }
+}
+
+async function runLabScenario(id, btn) {
+  if (labBusy) return;
+  labBusy = true;
+  btn.disabled = true;
+  $("lab-report").innerHTML = '<span class="muted">running fresh session…</span>';
+  const { status, json } = await api(`/api/lab/${id}`, { method: "POST" });
+  btn.disabled = false;
+  labBusy = false;
+  if (status !== 200) return toast("lab run failed", "red");
+  renderLabReport(json.report);
+}
+
+const TONE_PILL = (code) => `terminal-pill ${CODE_TONE(code)}`;
+
+function renderLabReport(r) {
+  if (!r) return;
+  const checks = Object.entries(r.invariantChecks).map(([k, v]) => `
+    <div class="check ${v.ok ? "pass" : "fail"}"><span class="dot"></span>
+      <div><div class="ck">${k}</div><div class="dt">${escapeHtml(v.detail)}</div></div></div>`).join("");
+  const fills = (r.fills || []).length === 0 ? '<div class="muted">no trade fills</div>'
+    : r.fills.map((f) => `<div class="lab-list-simple">${f.correlationId} · ${f.legs.map((l) =>
+        `${l.side} ${l.qty} ${l.ticker} @ ${l.price}`).join(" + ")} · cash ${money(f.cashDelta)}</div>`).join("");
+  const gate = r.gateTrace ? `
+    <div class="block"><h4>Gate trace (last run)</h4><div class="checks">
+      <div class="check ${r.gateTrace.L1.status === "pass" ? "pass" : "fail"}"><span class="dot"></span><div><div class="ck">L1 citation</div><div class="dt">${r.gateTrace.L1.status}</div></div></div>
+      <div class="check ${r.gateTrace.L2.status === "pass" ? "pass" : r.gateTrace.L2.status === "not_reached" ? "fail" : "fail"}"><span class="dot" style="background:${r.gateTrace.L2.status === "not_reached" ? "var(--dim)" : r.gateTrace.L2.status === "pass" ? "var(--green)" : "var(--red)"}"></span><div><div class="ck">L2 policy</div><div class="dt">${r.gateTrace.L2.status}</div></div></div>
+      <div class="check pass"><span class="dot" style="background:${r.gateTrace.L3.status === "not_reached" ? "var(--dim)" : "#f0a92c"}"></span><div><div class="ck">L3 routing</div><div class="dt">${r.gateTrace.L3.status}</div></div></div>
+      <div class="check ${r.gateTrace.L4.status === "pass" ? "pass" : "fail"}"><span class="dot"></span><div><div class="ck">L4 audit</div><div class="dt">${r.gateTrace.L4.appended} events</div></div></div>
+    </div></div>` : "";
+  $("lab-report").innerHTML = `
+    <div class="block"><div class="lab-head">
+      <span class="mono"><b>${escapeHtml(r.scenarioId)}</b></span>
+      <span class="ok-badge ${r.ok ? "pass" : "fail"}">${r.ok ? "PASS" : "FAIL"}</span>
+      <span class="${TONE_PILL(r.terminalCode)}">${r.terminalCode}</span>
+      <span class="muted">fresh session · digest ${String(r.scenarioDigest).slice(0, 12)}…</span>
+    </div></div>
+    <div class="block"><h4>Invariant checks</h4><div class="checks">${checks}</div></div>
+    ${r.mismatches.length ? `<div class="block"><h4>Mismatches (expected vs actual)</h4>${r.mismatches.map((m) => `<div class="mismatch">✗ ${escapeHtml(m)}</div>`).join("")}</div>` : ""}
+    ${r.warnings.length ? `<div class="block"><h4>Warnings</h4>${r.warnings.map((w) => `<div class="warning">! ${escapeHtml(w)}</div>`).join("")}</div>` : ""}
+    <div class="block"><h4>Fills</h4>${fills}</div>
+    ${gate}
+    <div class="block"><h4>Steps</h4><div class="lab-list-simple">${r.steps.map((s) =>
+      `${s.op}${s.code ? " → " + s.code : ""}${s.cid ? " [" + cidShort(s.cid) + "]" : ""}`).join("<br>")}</div></div>`;
+}
+
+/* ---------------- boot ---------------- */
+
+$("#btn-reset").addEventListener("click", resetSession);
+
+window.addEventListener("keydown", (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (["1", "2", "3"].includes(e.key)) demoByOrder(Number(e.key));
+  if (e.key === "r" || e.key === "R") resetSession();
+});
+
+(async function boot() {
+  await refreshState();
+  await loadDemoButtons();
+  await loadLabList();
+})();
+
+async function refreshState() {
+  const { json } = await api("/api/state");
+  state = json;
+  renderShell();
+}
