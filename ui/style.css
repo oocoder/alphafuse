@@ -72,18 +72,18 @@
   /* type */
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
-  --fs-nano: 12px;         /* keycaps, audit codes */
-  --fs-mini: 12px;       /* provenance pills */
-  --fs-micro: 13px;        /* labels, trivia */
-  --fs-meta: 13px;         /* secondary */
-  --fs-ui: 14px;           /* control labels */
-  --fs-body: 15px;
-  --fs-lead: 16px;         /* evidence, key values */
-  --fs-stat: 18px;         /* cash line */
-  --fs-ident: 18px;        /* gate identifier on a chip */
-  --fs-figure: 22px;       /* stat figures */
-  --fs-code: 30px;         /* terminal code */
-  --fs-hero: 46px;         /* fuse state, candidate notional */
+  --fs-nano: 11px;         /* keycaps, audit codes */
+  --fs-mini: 11px;       /* provenance pills */
+  --fs-micro: 12px;        /* labels, trivia */
+  --fs-meta: 12px;         /* secondary */
+  --fs-ui: 13px;           /* control labels */
+  --fs-body: 13px;
+  --fs-lead: 14px;         /* evidence, key values */
+  --fs-stat: 16px;         /* cash line */
+  --fs-ident: 16px;        /* gate identifier on a chip */
+  --fs-figure: 19px;       /* stat figures */
+  --fs-code: 24px;         /* terminal code */
+  --fs-hero: 38px;         /* fuse state, candidate notional */
   --track: 0em;            /* uppercase label tracking */
 
   /* spacing: one even-aligned scale; 1px and 2px stay literal (hairlines) */
@@ -937,7 +937,7 @@ body:has(#fuse-light.amber) #chip-L3.waiting { --tone: var(--hold-fg); --tone-bg
    three-column grid without touching it.
    ================================================================ */
 .page {
-  max-width: 1400px; margin: 0 auto; padding: var(--space-6) var(--space-8) var(--space-10);
+  max-width: min(100%, 2000px); margin: 0 auto; padding: var(--space-6) var(--space-8) var(--space-10);
   display: flex; flex-direction: column; gap: var(--space-6);
 }
 .page .terminal { margin-bottom: 0; }
@@ -961,7 +961,7 @@ body:has(#fuse-light.amber) #chip-L3.waiting { --tone: var(--hold-fg); --tone-bg
 .limits { list-style: none; display: flex; flex-direction: column; gap: var(--space-2); color: var(--dim); font-size: var(--fs-ui); line-height: 1.45; }
 .limits b { color: var(--text-hi); }
 
-.page .grid { grid-template-columns: minmax(0, 1fr) 400px; gap: var(--space-6); padding: 0; }
+.page .grid { grid-template-columns: minmax(0, 1fr) clamp(360px, 26vw, 520px); gap: var(--space-6); padding: 0; }
 .page .col { gap: var(--space-6); }
 .page .col.center { order: 0; grid-column: auto; }
 .page .holdings-panel, .page .feed-panel { margin: 0; }
