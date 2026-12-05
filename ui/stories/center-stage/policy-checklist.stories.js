@@ -6,15 +6,24 @@
  */
 
 const rule = (r) =>
-  `<div class="rule ${r.passed ? "pass" : "fail"}">
-          <span class="dot"></span><span class="rule-main"><span class="rname">${r.name || r.id}</span><span class="rid">${r.id}</span></span>
-          <span class="obs">${r.observed}</span><span class="lim">${r.limit}</span>
-        </div>`;
+  `<div class="rules-row ${r.passed ? "pass" : "fail"}" role="row">
+        <span class="rule-main" role="cell"><span class="rname">${r.name || r.id}</span><span class="rid">${r.id}</span></span>
+        <span class="lim" role="cell">${r.limit}</span>
+        <span class="rule-trade" role="cell">${r.observed}</span>
+        <span role="cell"></span>
+        <span class="rule-result" role="cell"><span class="signal-outcome ${
+    r.passed ? "green" : "red"
+  }">${r.passed ? "Passed" : "Failed"}</span></span>
+      </div>`;
 
 const checklist = (rules) =>
   `<div class="col center"><div class="stage"><div class="card">
       <h3>L2 · Rules: all of them run every time, even after one fails</h3>
-      <div class="rules">${rules.map(rule).join("")}</div>
+      <div class="rules-table" role="table" aria-label="Rules">
+        <div class="rules-row rules-head" role="row"><span role="columnheader">Rule</span><span role="columnheader">Limit</span>
+          <span role="columnheader">This trade</span><span role="columnheader">Share of limit used</span><span role="columnheader">Result</span></div>
+        ${rules.map(rule).join("")}
+      </div>
     </div></div></div>`;
 
 const PASS_ROWS = [

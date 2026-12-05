@@ -930,3 +930,88 @@ body:has(#fuse-light.amber) #chip-L3.waiting { --tone: var(--hold-fg); --tone-bg
   border: 1px solid color-mix(in srgb, var(--feed-warn) 45%, var(--bg));
   border-radius: var(--radius-in); padding: 10px 12px;
 }
+
+/* ================================================================
+   balanced layout: one centred page — a summary row, a main column
+   and a sidebar. These rules sit last so they win over the earlier
+   three-column grid without touching it.
+   ================================================================ */
+.page {
+  max-width: 1400px; margin: 0 auto; padding: var(--space-6) var(--space-8) var(--space-10);
+  display: flex; flex-direction: column; gap: var(--space-6);
+}
+.page .terminal { margin-bottom: 0; }
+.summary-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); align-items: stretch; }
+.summary-row .fuse-stage { flex-direction: row; align-items: center; gap: var(--space-9); padding: var(--space-6) var(--space-3) var(--space-2); }
+.summary-row .fuse-light {
+  width: 84px; height: 84px;
+  box-shadow:
+    0 0 0 4px var(--panel-2),
+    0 0 0 6px color-mix(in srgb, var(--tone) 55%, transparent),
+    0 0 30px 6px color-mix(in srgb, var(--tone) 48%, transparent);
+}
+.summary-row .fuse-light.amber { animation: pulse-sm 1.6s ease-in-out infinite; }
+@keyframes pulse-sm {
+  50% { box-shadow: 0 0 0 4px var(--panel-2), 0 0 0 9px color-mix(in srgb, var(--tone) 28%, transparent), 0 0 44px 10px color-mix(in srgb, var(--tone) 55%, transparent); }
+}
+.summary-row .fuse-light::after { inset: 7px; }
+.summary-row .fuse-copy { align-items: flex-start; text-align: left; min-width: 0; }
+.summary-row .fuse-label { font-size: var(--fs-figure); }
+.summary-row .fuse-sub { max-width: none; min-height: 0; text-wrap: pretty; }
+.limits { list-style: none; display: flex; flex-direction: column; gap: var(--space-2); color: var(--dim); font-size: var(--fs-ui); line-height: 1.45; }
+.limits b { color: var(--text-hi); }
+
+.page .grid { grid-template-columns: minmax(0, 1fr) 400px; gap: var(--space-6); padding: 0; }
+.page .col { gap: var(--space-6); }
+.page .col.center { order: 0; grid-column: auto; }
+.page .holdings-panel, .page .feed-panel { margin: 0; }
+.page .stage { margin-top: 0; }
+
+/* the proposal: one card with the signal, the change, the charts and the decision */
+.pending-card .head { flex-wrap: wrap; }
+.pending-card .head-ids { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-4); }
+.proposal-title { font-size: var(--fs-figure); font-weight: 650; line-height: 1.25; color: var(--text-hi); margin-bottom: var(--space-2); }
+.proposal-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--space-5); margin-bottom: var(--space-5); }
+.proposal-figs .alloc { margin-top: 0; }
+.size-line { display: flex; justify-content: space-between; gap: var(--space-5); margin-bottom: var(--space-2); color: var(--text); font-size: var(--fs-ui); }
+.size-line b { color: var(--text-hi); }
+.size-fig .sev-bar { margin-top: 0; }
+.proposal-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-5) var(--space-10); margin-top: var(--space-5); }
+.proposal-foot .pending-what { flex: 1 1 320px; max-width: 62ch; margin: 0; }
+.proposal-foot .pending-actions { flex: 0 1 340px; }
+
+/* amounts are facts, not states: neutral ink in the sign-off and trade cards too */
+.approval-card .stat:nth-child(2) { --tone: var(--neutral); }
+.approval-card .stat:nth-child(2) .v,
+.exec-card .cand-grid:not([style]) .stat:nth-child(2) .v { font-size: var(--fs-figure); font-weight: 650; color: var(--text-hi); }
+
+/* rules as a table: rule, limit, this trade, share of the limit used, result */
+.rules-table { border: var(--border-hairline); border-radius: var(--radius-in); overflow-x: auto; background: var(--panel-2); }
+.rules-row {
+  display: grid; grid-template-columns: minmax(200px, 2.2fr) minmax(120px, 1.4fr) minmax(80px, .8fr) minmax(150px, 1.3fr) minmax(84px, max-content);
+  align-items: center; gap: var(--space-5); padding: var(--space-3) var(--space-5); border-top: var(--border-hairline);
+}
+.rules-row.rules-head { border-top: 0; font-size: var(--fs-micro); color: var(--faint); }
+.rules-row.fail { background: var(--fail-bg); }
+.rules-row .rule-main { display: flex; flex-direction: column; min-width: 0; }
+.rules-row .rname { font-size: var(--fs-ui); color: var(--text-hi); }
+.rules-row .rid, .rules-row .lim { font-family: var(--mono); font-size: var(--fs-micro); color: var(--faint); }
+.rules-row .lim { color: var(--dim); }
+.rules-row .rule-trade { color: var(--text-hi); font-variant-numeric: tabular-nums; }
+.rules-row .rule-use { padding-left: 0; }
+.rules-row .rule-result { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
+.rules-row .obs { font-size: var(--fs-micro); color: var(--dim); }
+
+/* sidebar: sources card and the log in plain words */
+.sources-card .source-line { margin-bottom: var(--space-2); }
+.source-count { color: var(--dim); font-size: var(--fs-meta); margin-bottom: var(--space-3); }
+.sources-card a { color: var(--accent); font-size: var(--fs-ui); }
+.audit-row { flex-wrap: wrap; }
+.audit-row .kind { display: flex; flex-direction: column; flex: 1 1 150px; white-space: normal; overflow: visible; }
+.audit-row .kind-plain { color: var(--text); }
+.audit-row .kind-id { color: var(--faint); font-size: var(--fs-nano); }
+
+@media (max-width: 1100px) {
+  .summary-row { grid-template-columns: minmax(0, 1fr); }
+  .page .grid { grid-template-columns: minmax(0, 1fr); }
+}

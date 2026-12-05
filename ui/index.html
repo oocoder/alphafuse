@@ -58,42 +58,68 @@
 </section>
 </section>
 
-<main class="grid">
+<div class="page">
 
-  <!-- LEFT: portfolio + hero fuse light -->
-  <section class="col left">
-    <div class="panel fuse-panel">
-      <h2>Fuse</h2>
-      <div class="fuse-stage" role="status" aria-live="polite">
-        <div id="fuse-light" class="fuse-light green" aria-hidden="true"></div>
-        <div class="fuse-copy">
-          <div id="fuse-label" class="fuse-label">All clear</div>
-          <div id="fuse-sub" class="fuse-sub">No trade is waiting. Nothing moves without verified evidence.</div>
-        </div>
+<!-- result first: one plain sentence, then the terminal code -->
+<div id="terminal" class="terminal hidden" role="status" aria-live="polite"></div>
+
+<!-- summary: the fuse, what the portfolio is worth, and the limits every trade must pass -->
+<section class="summary-row" aria-label="Summary">
+  <div class="panel fuse-panel">
+    <h2>Fuse</h2>
+    <div class="fuse-stage" role="status" aria-live="polite">
+      <div id="fuse-light" class="fuse-light green" aria-hidden="true"></div>
+      <div class="fuse-copy">
+        <div id="fuse-label" class="fuse-label">All clear</div>
+        <div id="fuse-sub" class="fuse-sub">No trade is waiting. Nothing moves without verified evidence.</div>
       </div>
     </div>
+  </div>
+  <div class="panel" id="pf-summary">
+    <h2>Portfolio value</h2>
+    <div id="pf-value" class="pf-value mono">—</div>
+    <div id="pf-change" class="pf-change flat"></div>
+    <div id="pf-split" class="pf-split"></div>
+  </div>
+  <div class="panel" id="limits">
+    <h2>Your limits <span class="muted">fixed for this demo</span></h2>
+    <ul class="limits">
+      <li>Sell at most <b>15%</b> of a holding per trade</li>
+      <li>At most <b>$25,000</b> per trade</li>
+      <li>Proceeds go only to <b>SGOV or BIL</b></li>
+      <li>One trade per holding every <b>24 hours</b></li>
+    </ul>
+  </div>
+</section>
+
+<main class="grid">
+
+  <!-- MAIN: the decision, what you hold, then how the proposal was checked -->
+  <section class="col center">
     <div class="panel" id="decision">
       <h2>Needs your approval</h2>
       <div id="pending" class="pending">
         <div class="empty-state">Nothing needs your approval.</div>
       </div>
     </div>
-    <div class="panel" id="pf-summary">
-      <h2>Portfolio value</h2>
-      <div id="pf-value" class="pf-value mono">—</div>
-      <div id="pf-change" class="pf-change flat"></div>
-      <div id="pf-split" class="pf-split"></div>
-    </div>
-    <div class="panel">
-      <h2>Trades</h2>
-      <div id="fills" class="fills mono"><div class="empty-state">No trades yet.</div></div>
-    </div>
-  </section>
 
-  <!-- CENTER: run stage -->
-  <section class="col center">
-    <!-- verdict first, then why (gates), then the evidence -->
-    <div id="terminal" class="terminal hidden" role="status" aria-live="polite"></div>
+    <!-- Holdings: every position with its shares, price, value and share of the portfolio -->
+    <section class="panel holdings-panel" id="pf-panel" aria-busy="true" aria-label="What you hold">
+      <h2>What you hold <span class="muted" id="pf-version"></span></h2>
+      <div id="pf-loading" class="pf-loading">
+        <span class="sr-only">Loading your holdings…</span>
+        <span class="skel-row"></span><span class="skel-row"></span><span class="skel-row"></span>
+      </div>
+      <div class="table-scroll">
+        <table class="positions">
+          <thead><tr><th>Holding</th><th>Shares</th><th>Price</th><th>Value</th><th>Today</th><th>Share of holdings</th></tr></thead>
+          <tbody id="positions"></tbody>
+        </table>
+      </div>
+      <div class="cashline">Cash, not invested <span id="cash" class="mono"></span></div>
+      <div class="cashline total">Total <span id="pf-total" class="mono"></span></div>
+    </section>
+
     <div class="stage-head">
       <h2 id="stage-title">How a proposal is checked</h2>
       <div id="chips" class="chips" role="status" aria-live="polite" aria-label="the four checks, L1 to L4">
@@ -108,13 +134,26 @@
     </div>
   </section>
 
-  <!-- RIGHT: approvals + audit tail -->
+  <!-- SIDEBAR: signals, where the holdings come from, trades, and the log -->
   <section class="col right">
     <div class="panel">
       <h2>Signals <span class="muted">news about your holdings, and what came of it</span></h2>
       <div id="signals" class="signals">
         <div class="empty-state">No signals yet.</div>
       </div>
+    </div>
+    <div class="panel sources-card">
+      <h2>Portfolio sources</h2>
+      <div class="source-line">
+        <span id="source-name" class="source-name">Simulated portfolio</span>
+        <span class="signal-outcome green">Connected</span>
+      </div>
+      <div id="source-count" class="source-count"></div>
+      <a href="/ui/sources.html">Manage sources</a>
+    </div>
+    <div class="panel">
+      <h2>Trades</h2>
+      <div id="fills" class="fills mono"><div class="empty-state">No trades yet.</div></div>
     </div>
     <div class="panel">
       <h2>Activity log <span class="muted">entries can't be edited or removed · hash-chained</span></h2>
@@ -124,32 +163,10 @@
   </section>
 </main>
 
-<!-- Holdings: every position with its shares, price, value and share of the portfolio -->
-<section class="panel holdings-panel" id="pf-panel" aria-busy="true" aria-label="What you hold">
-  <h2>What you hold <span class="muted" id="pf-version"></span></h2>
-  <div class="source-line">
-    <span>Source</span>
-    <span id="source-name" class="source-name">Simulated portfolio</span>
-    <span class="signal-outcome green">Connected</span>
-    <span id="source-count"></span>
-    <a href="/ui/sources.html">Manage sources</a>
-  </div>
-  <div id="pf-loading" class="pf-loading">
-    <span class="sr-only">Loading your holdings…</span>
-    <span class="skel-row"></span><span class="skel-row"></span><span class="skel-row"></span>
-  </div>
-  <div class="table-scroll">
-    <table class="positions">
-      <thead><tr><th>Holding</th><th>Shares</th><th>Price</th><th>Value</th><th>Today</th><th>Share of holdings</th></tr></thead>
-      <tbody id="positions"></tbody>
-    </table>
-  </div>
-  <div class="cashline">Cash, not invested <span id="cash" class="mono"></span></div>
-  <div class="cashline total">Total <span id="pf-total" class="mono"></span></div>
-</section>
-
 <!-- Feed: display-only headlines for the held tickers (never evidence) -->
 <section id="feed-panel" class="panel feed-panel" aria-label="Feed"></section>
+
+</div>
 
 <div id="toast" class="toast hidden"></div>
 <script src="/ui/app.js"></script>
