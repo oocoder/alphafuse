@@ -15,3 +15,8 @@ scenarios/
 scripts/
 main.ts
 live.ts
+package.json
+package-lock.json
+node_modules/
+.storybook/
+storybook-static/

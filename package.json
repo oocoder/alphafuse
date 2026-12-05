@@ -1,0 +1,15 @@
+{
+  "name": "alphafuse-storybook",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Dev-only Storybook for the alphafuse ui/ layer. Not imported by the Deno app, the edge bundle, or the deployed function.",
+  "scripts": {
+    "storybook": "storybook dev -p 6006 --no-open",
+    "build-storybook": "storybook build"
+  },
+  "devDependencies": {
+    "@storybook/addon-essentials": "^8.6.14",
+    "@storybook/html-vite": "^8.6.14",
+    "storybook": "^8.6.14"
+  }
+}
