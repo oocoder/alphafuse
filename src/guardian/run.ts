@@ -6,6 +6,7 @@ import { parseLlmReply } from "../agent/propose.ts";
 import { verifyCitations } from "../fuse/citation.ts";
 import { materiality } from "../fuse/materiality.ts";
 import { sizeCandidate } from "../fuse/sizing.ts";
+import { withReason } from "../fuse/reason.ts";
 import { evaluatePolicy, type PolicyContext } from "../fuse/policy.ts";
 import { routeHitl } from "../fuse/hitl.ts";
 import { authorize } from "../fuse/authorize.ts";
@@ -142,9 +143,12 @@ export async function runGuardian(set:ServiceSet,trigger:Trigger = set.lane.kind
     const quote=signals.quotes.find(q=>q.ticker===proposal.ticker);
     if(!position||!quote)throw new DependencyFault({service:"market",kind:"malformed",detail:"invalid_value"},"invalid_value");
     const sizingInput={position,quote,materiality:m,target:proposal.target!,portfolioVersion:signals.portfolio.version,theta:runtime.config.theta};
-    const candidate=sizeCandidate(sizingInput);
-    await append(set,cid,"sizing",{input:sizingInput,output:candidate});
-    if(!candidate)return await finish(runtime,set,cid,"NO_ACTION");
+    const sized=sizeCandidate(sizingInput);
+    await append(set,cid,"sizing",{input:sizingInput,output:sized});
+    if(!sized)return await finish(runtime,set,cid,"NO_ACTION");
+    // Reason attached after sizing: the sizer stays pure and replayable, while
+    // everything hash-bound downstream carries what the approver was shown.
+    const candidate=withReason(sized,proposal.rationale);
     stage="POLICY";
     const context=await policyInputs(set,signals.portfolio);
     const policy=evaluatePolicy(candidate,policyContext(context));

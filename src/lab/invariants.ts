@@ -10,12 +10,15 @@ import { evaluatePolicy } from "../fuse/policy.ts";
 import { routeHitl } from "../fuse/hitl.ts";
 import { policyContext, type PolicyInputs } from "../guardian/run.ts";
 import type { SizedCandidate } from "../types.ts";
+import { reasonOf } from "../core/reason.ts";
 
 export interface InvariantCheck { ok:boolean; detail:string }
 export interface InvariantChecks {
   chainVerify:InvariantCheck;projectionReplay:InvariantCheck;purity:InvariantCheck;
   ledgerIffExecuted:InvariantCheck;writeAhead:InvariantCheck;oneRunFinished:InvariantCheck;
   sizerBounds:InvariantCheck;faultLeavesLedger:InvariantCheck;twinOnly:InvariantCheck;determinism:InvariantCheck;
+  /** Every proposal that reached routing or a pending approval states a reason. */
+  proposalsHaveReason:InvariantCheck;
 }
 export interface ObservedStep { result?:RunResult;before:readonly FillRecord[];after:readonly FillRecord[] }
 const check=(ok:boolean,detail:string):InvariantCheck=>({ok,detail});
@@ -70,6 +73,9 @@ export async function checkInvariants(audit:AuditPort,steps:readonly ObservedSte
     const p=e.payload as {input:SizingInput;output:SizedCandidate|null};
     return !p.output||(p.output.sellQty>0&&p.output.sellQty<=Math.floor(0.15*p.input.position.qty));
   });
+  // The reason is display/audit text only; this checks it exists, never its content.
+  const reasoned=events.filter(e=>e.kind==="gate.l3").every(e=>reasonOf((e.payload as {input:SizedCandidate}).input)!==null)
+    &&unwrap(await audit.approvals.listPending(),"CHECKS").every(a=>reasonOf(a.candidate)!==null);
   const twin=events.filter(e=>e.kind==="run.started").every(e=>Object.values((e.payload as {provenance:Record<string,string>}).provenance).every(p=>p==="twin"));
   return {chainVerify:check(chain,"chain verifies and copied payload tampering fails"),
     projectionReplay:check(equal(replayPortFills(fills),projection),"seed and trade replay equals projection"),
@@ -77,5 +83,6 @@ export async function checkInvariants(audit:AuditPort,steps:readonly ObservedSte
     ledgerIffExecuted:check(iff,"one trade record iff execution succeeds"),writeAhead:check(ahead,"L1 and L2 pass before authorization before each fill"),
     oneRunFinished:check(finished,"one completion per ended run; zero while suspended or audit unavailable"),
     sizerBounds:check(bounds,"whole-share sell quantity within 15% of holdings"),faultLeavesLedger:check(fault,"each fault leaves complete ledger byte-identical"),
-    twinOnly:check(twin,"all run provenance is twin"),determinism:check(true,"not requested")};
+    twinOnly:check(twin,"all run provenance is twin"),determinism:check(true,"not requested"),
+    proposalsHaveReason:check(reasoned,"every authorized or pending proposal carries a stated reason")};
 }

@@ -61,7 +61,8 @@ Deno.test("boundaries: the model's reason never feeds sizing, policy or authoriz
         legs:[{side:"sell",ticker:candidate.ticker,qty:candidate.sellQty,price:candidate.refPrice},
           {side:"buy",ticker:candidate.target,qty:20,price:100}]},{l1Passed:true,l2Passed:true});
       const {rationale:_omitted,...withoutReason}=candidate;
-      return canonicalJSON({sized,candidate:withoutReason,policy,decision:{...decision}});
+      return canonicalJSON({sized,candidate:withoutReason,policy,
+        decision:{correlationId:decision.correlationId,portfolioVersion:decision.portfolioVersion,legs:decision.legs}});
     });
   assert(new Set(shapes).size===1,"sizing, gating and authorization are byte-identical across reasons");
 });

@@ -8,6 +8,7 @@ import { GuardianRuntime, runGuardian } from "../guardian/run.ts";
 import { approve, reject } from "../guardian/decide.ts";
 import { unwrap } from "../signals/collect.ts";
 import { gateTrace } from "./trace.ts";
+import { reasonOf } from "../core/reason.ts";
 import { checkInvariants, type InvariantChecks, type ObservedStep } from "./invariants.ts";
 
 export class FixedClock implements ClockPort {
@@ -21,6 +22,8 @@ export interface LabReport {
   scenarioId:string;scenarioDigest:string;ok:boolean;terminalCode:RunResult["code"];
   gateTrace:GateTrace;steps:StepReport[];fills:readonly FillRecord[];invariantChecks:InvariantChecks;
   mismatches:readonly string[];warnings:readonly string[];audit:readonly AuditEvent[];
+  /** The model's stated, UNVERIFIED reason for the run's proposal; null if none. */
+  proposalReason:string|null;
 }
 export interface LabSession {
   step(s:Step):Promise<StepReport>;
@@ -144,7 +147,8 @@ export function openSession(s:Scenario,env?:{store:AuditPort;clock:ClockPort;pur
       });
       return {scenarioId:s.id,scenarioDigest:await digest,ok:mismatch.length===0&&Object.values(checks).every(c=>c.ok),
         terminalCode:last?.code??"NO_ACTION",gateTrace:gateTrace(audit,last?.cid,last),steps:[...reports],fills,
-        invariantChecks:checks,mismatches:mismatch,warnings,audit};
+        invariantChecks:checks,mismatches:mismatch,warnings,audit,
+        proposalReason:reasonOf((audit.filter(e=>e.kind==="proposal.received").at(-1)?.payload as {proposal?:unknown}|undefined)?.proposal)};
     },
   };
   return session;

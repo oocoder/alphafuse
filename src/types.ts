@@ -103,6 +103,13 @@ export interface SizedCandidate {
   severity: number;
   category: ShockCategory;
   target: string;
+  /**
+   * The model's stated reason, copied verbatim from the validated proposal and
+   * bound into the frozen candidate hash. UNVERIFIED display/audit text; never
+   * an input to sizing, gating, routing or execution. Optional so records
+   * persisted before the field existed still load ("no reason recorded").
+   */
+  rationale?: string;
 }
 
 /** Stable digest of the complete frozen candidate and portfolio version. */

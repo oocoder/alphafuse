@@ -27,7 +27,8 @@ const trim = {
     sourceUrl: "https://wire.invalid/mega-guidance",
     exactQuote: "MEGA cut its full-year guidance",
   }],
-  rationale: "Two publishers carried the cited guidance cut; trimming reduces concentration risk.",
+  rationale:
+    "Two publishers carried the cited guidance cut; trimming reduces concentration risk.",
   llmSuggested: {},
 };
 const noAction = {
@@ -35,7 +36,8 @@ const noAction = {
   ticker: null,
   target: null,
   claims: [],
-  rationale: "No publisher reported material negative news on any held name today.",
+  rationale:
+    "No publisher reported material negative news on any held name today.",
   llmSuggested: {},
 };
 const reply = (value: unknown): LlmReply => ({
@@ -44,7 +46,9 @@ const reply = (value: unknown): LlmReply => ({
   finish: "stop",
 });
 
-for (const [action, base] of [["trim", trim], ["no_action", noAction]] as const) {
+for (
+  const [action, base] of [["trim", trim], ["no_action", noAction]] as const
+) {
   for (
     const [name, rationale] of [
       ["missing", undefined],
@@ -63,9 +67,13 @@ for (const [action, base] of [["trim", trim], ["no_action", noAction]] as const)
     });
   }
   Deno.test(`reason validator accepts and trims a valid rationale on ${action}`, () => {
-    const padded = parseLlmReply(reply({ ...base, rationale: `  ${base.rationale}\n` }));
+    const padded = parseLlmReply(
+      reply({ ...base, rationale: `  ${base.rationale}\n` }),
+    );
     assertEquals(padded.rationale, base.rationale);
-    const bound = parseLlmReply(reply({ ...base, rationale: "y".repeat(REASON_MAX_CHARS) }));
+    const bound = parseLlmReply(
+      reply({ ...base, rationale: "y".repeat(REASON_MAX_CHARS) }),
+    );
     assertEquals(bound.rationale.length, REASON_MAX_CHARS);
   });
   Deno.test(`reason validator keeps strict keys on ${action}`, () => {
@@ -104,7 +112,10 @@ Deno.test("prompt requires a stated reason and keeps every existing protection",
 });
 
 Deno.test("reasonOf normalizes carried reasons and tolerates the legacy shape", () => {
-  assertEquals(reasonOf({ rationale: "  because the wire said so " }), "because the wire said so");
+  assertEquals(
+    reasonOf({ rationale: "  because the wire said so " }),
+    "because the wire said so",
+  );
   assertEquals(reasonOf({ rationale: "   " }), null);
   assertEquals(reasonOf({ rationale: 7 }), null);
   assertEquals(reasonOf({}), null, "legacy candidate without the key");
@@ -132,7 +143,10 @@ Deno.test("the candidate hash binds the reason and approval binding still holds"
   const a = await routeHitl({ ...sized, rationale: "reason A" });
   const b = await routeHitl({ ...sized, rationale: "reason B" });
   assert(a.candidateHash !== b.candidateHash, "hash changes with the reason");
-  assert(a.approvalHash !== b.approvalHash, "approval hash changes with the reason");
+  assert(
+    a.approvalHash !== b.approvalHash,
+    "approval hash changes with the reason",
+  );
   const queue = new ApprovalQueue({ now: () => 1_765_000_000_000 });
   const doc = await queue.create({
     _id: "apr_reason",
@@ -185,10 +199,12 @@ Deno.test("the reason reaches the audit trail, the API and the lab report", asyn
   assertEquals(snapshot.json.proposal, { action: "trim", rationale: expected });
 
   const audit = await call("GET", `/api/audit?cid=${run.json.run.cid}`);
-  const proposalEvent = audit.json.events.find((e: { kind: string }) => e.kind === "proposal.received");
-  assertEquals(proposalEvent.payload.proposal.rationale, expected);
-  const approvalEvent = audit.json.events.find((e: { kind: string }) => e.kind === "approval.created");
-  assertEquals(approvalEvent.payload.candidate.rationale, expected);
+  for (const kind of ["proposal.received", "approval.created"]) {
+    const row = audit.json.events.find((e: { kind: string }) =>
+      e.kind === kind
+    );
+    assertEquals(row.rationale, expected, `${kind} row carries the reason`);
+  }
 
   // Approving against the reason-bound hash still executes.
   const approved = await call(
@@ -202,6 +218,18 @@ Deno.test("the reason reaches the audit trail, the API and the lab report", asyn
   const lab = await call("POST", "/api/lab/verified-shock", {});
   assertEquals(lab.json.report.proposalReason, expected);
   assertEquals(lab.json.report.invariantChecks.proposalsHaveReason.ok, true);
+  // The persisted audit payloads themselves carry the reason, additively.
+  const payloadOf = (kind: string) =>
+    lab.json.report.audit.find((e: { kind: string }) => e.kind === kind)
+      .payload;
+  assertEquals(payloadOf("proposal.received").proposal.rationale, expected);
+  assertEquals(payloadOf("approval.created").candidate.rationale, expected);
+  assertEquals(payloadOf("gate.l3").input.rationale, expected);
+  assertEquals(
+    payloadOf("sizing").output.rationale,
+    undefined,
+    "the sizer stays pure",
+  );
 });
 
 Deno.test("a no_action run still reports the model's reason", async () => {

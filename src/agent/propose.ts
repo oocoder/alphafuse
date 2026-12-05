@@ -1,4 +1,5 @@
 import type { Claim, LlmProposal, LlmReply } from "../types.ts";
+import { normalizeReason } from "../core/reason.ts";
 import { freezeJson } from "../store/audit.ts";
 
 export class InvalidLlmOutput extends Error {
@@ -50,9 +51,10 @@ export function parseLlmReply(reply: LlmReply): LlmProposal {
     if (data.action !== "trim" && data.action !== "no_action") {
       throw new InvalidLlmOutput();
     }
-    if (!Array.isArray(data.claims) || typeof data.rationale !== "string") {
-      throw new InvalidLlmOutput();
-    }
+    if (!Array.isArray(data.claims)) throw new InvalidLlmOutput();
+    // The reason is mandatory for both actions: trimmed plain text, length-bounded.
+    const rationale = normalizeReason(data.rationale);
+    if (rationale === null) throw new InvalidLlmOutput();
     const claims: Claim[] = data.claims.map((value) => {
       const c = object(value);
       keys(c, ["ticker", "claim", "sourceUrl", "exactQuote"]);
@@ -81,7 +83,7 @@ export function parseLlmReply(reply: LlmReply): LlmProposal {
       ticker: source,
       target: trim ? ticker(data.target) : null,
       claims,
-      rationale: data.rationale,
+      rationale,
       llmSuggested: suggested,
     });
   } catch {
