@@ -82,7 +82,7 @@
       "reply": {
         "action": "trim",
         "ticker": "MEGA",
-        "target": null,
+        "target": "SGOV",
         "claims": [],
         "rationale": "Model proposes a trim with no citations attached; there is nothing to ground, so the proposal gets no authority.",
         "llmSuggested": {

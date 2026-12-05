@@ -82,7 +82,7 @@
       "reply": {
         "action": "trim",
         "ticker": "STU",
-        "target": null,
+        "target": "SGOV",
         "claims": [
           {
             "ticker": "STU",

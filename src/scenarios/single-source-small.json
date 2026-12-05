@@ -82,7 +82,7 @@
       "reply": {
         "action": "trim",
         "ticker": "MEGA",
-        "target": null,
+        "target": "SGOV",
         "claims": [
           {
             "ticker": "MEGA",
