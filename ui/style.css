@@ -766,6 +766,50 @@ body:has(#fuse-light.amber) #chip-L3.waiting { --tone: var(--hold-fg); --tone-bg
    token block above is untouched, so sibling rebases stay mechanical)
    ================================================================ */
 /* ================================================================
+   signals and the decision card
+   ================================================================ */
+.signals { display: flex; flex-direction: column; }
+.signal-row { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3) 0; border-top: var(--border-hairline); }
+.signal-row:first-child { border-top: 0; padding-top: 0; }
+.signal-line { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); min-width: 0; }
+.signal-title { color: var(--text-hi); font-weight: 600; min-width: 0; }
+.signal-when, .signal-run { flex-shrink: 0; font-family: var(--mono); font-size: var(--fs-micro); color: var(--faint); }
+.signal-outcome {
+  --tone: var(--neutral-fg); --tone-bg: var(--neutral-bg); --tone-line: var(--neutral-line);
+  font-size: var(--fs-meta); font-weight: 600; color: var(--tone); background: var(--tone-bg);
+  border: 1px solid var(--tone-line); border-radius: var(--radius-pill); padding: 1px var(--space-4);
+}
+.signal-outcome.green { --tone: var(--pass-fg); --tone-bg: var(--pass-bg); --tone-line: var(--pass-line); }
+.signal-outcome.amber { --tone: var(--hold-fg); --tone-bg: var(--hold-bg); --tone-line: var(--hold-line); }
+.signal-outcome.red { --tone: var(--fail-fg); --tone-bg: var(--fail-bg); --tone-line: var(--fail-line); }
+
+.signal-block { margin-bottom: var(--space-4); padding: var(--space-3) var(--space-4); border: var(--border-hairline); border-radius: var(--radius-in); background: var(--panel-2); }
+.signal-k { font-size: var(--fs-micro); font-weight: 650; color: var(--dim); }
+.signal-t { color: var(--text-hi); font-size: var(--fs-body); line-height: 1.4; }
+.signal-s { color: var(--faint); font-size: var(--fs-micro); }
+.pending-effect { margin: 0 0 var(--space-4); color: var(--text); font-size: var(--fs-body); line-height: 1.45; }
+.pending-effect b { color: var(--text-hi); }
+.pending-what { margin: 0 0 var(--space-4); color: var(--dim); font-size: var(--fs-meta); line-height: 1.45; }
+.pending-what b { color: var(--text); }
+/* the amount is a fact, not a state: neutral ink, and smaller than the fuse */
+.pending-card .notional { font-size: var(--fs-code); color: var(--text-hi); text-shadow: none; }
+/* approve and reject carry equal weight: the page does not lean on the decision */
+.btn.approve, .btn.reject { flex: 1; }
+.btn.approve { background: transparent; border-color: var(--pass-line); color: var(--pass-fg); }
+.btn.approve:hover:not(:disabled), .btn.approve:focus-visible:not(:disabled) {
+  background: color-mix(in srgb, var(--pass) 15%, transparent); border-color: var(--pass); color: var(--pass-fg); box-shadow: none;
+}
+
+.audit-group { margin-top: var(--space-3); padding: 0 var(--space-2); font-size: var(--fs-micro); font-weight: 650; color: var(--dim); }
+.audit-group:first-child { margin-top: 0; }
+.audit-group .ts { margin-left: var(--space-3); color: var(--faint); font-size: var(--fs-nano); font-weight: 400; white-space: nowrap; }
+
+.how-checks { margin: var(--space-7) auto 0; padding: 0; max-width: 520px; list-style: none; counter-reset: how; text-align: left; display: flex; flex-direction: column; gap: var(--space-3); }
+.how-checks li { counter-increment: how; color: var(--dim); font-size: var(--fs-body); line-height: 1.45; }
+.how-checks li::before { content: counter(how) ". "; font-family: var(--mono); color: var(--faint); }
+.how-checks b { color: var(--text); margin-right: var(--space-2); }
+
+/* ================================================================
    holdings, portfolio value and charts
    ================================================================ */
 .series-1 { --series: var(--series-1); }
