@@ -69,17 +69,11 @@
         </div>
       </div>
     </div>
-    <div class="panel" id="pf-panel" aria-busy="true">
-      <h2>What you hold <span class="muted" id="pf-version"></span></h2>
-      <div id="pf-loading" class="pf-loading">
-        <span class="sr-only">Loading your holdings…</span>
-        <span class="skel-row"></span><span class="skel-row"></span><span class="skel-row"></span>
-      </div>
-      <table class="positions">
-        <thead><tr><th>Holding</th><th>Shares</th><th>Price</th><th>Today</th><th>Share</th></tr></thead>
-        <tbody id="positions"></tbody>
-      </table>
-      <div class="cashline">Cash <span id="cash" class="mono"></span></div>
+    <div class="panel" id="pf-summary">
+      <h2>Portfolio value</h2>
+      <div id="pf-value" class="pf-value mono">—</div>
+      <div id="pf-change" class="pf-change flat"></div>
+      <div id="pf-split" class="pf-split"></div>
     </div>
     <div class="panel">
       <h2>Trades</h2>
@@ -120,6 +114,23 @@
     </div>
   </section>
 </main>
+
+<!-- Holdings: every position with its shares, price, value and share of the portfolio -->
+<section class="panel holdings-panel" id="pf-panel" aria-busy="true" aria-label="What you hold">
+  <h2>What you hold <span class="muted" id="pf-version"></span></h2>
+  <div id="pf-loading" class="pf-loading">
+    <span class="sr-only">Loading your holdings…</span>
+    <span class="skel-row"></span><span class="skel-row"></span><span class="skel-row"></span>
+  </div>
+  <div class="table-scroll">
+    <table class="positions">
+      <thead><tr><th>Holding</th><th>Shares</th><th>Price</th><th>Value</th><th>Today</th><th>Share of holdings</th></tr></thead>
+      <tbody id="positions"></tbody>
+    </table>
+  </div>
+  <div class="cashline">Cash, not invested <span id="cash" class="mono"></span></div>
+  <div class="cashline total">Total <span id="pf-total" class="mono"></span></div>
+</section>
 
 <!-- Feed: display-only headlines for the held tickers (never evidence) -->
 <section id="feed-panel" class="panel feed-panel" aria-label="Feed"></section>

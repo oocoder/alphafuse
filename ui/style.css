@@ -55,6 +55,14 @@
   --neutral-line: #6c7b8c;
 
   --mark: #e8c766;         /* evidence highlighter */
+
+  /* chart series: identity only, never state. Chosen clear of the fuse hues and
+     checked for colour-vision separation on the panel surface. */
+  --series-1: #338ced;
+  --series-2: #00a888;
+  --series-3: #9887ef;
+  --series-4: #e24d8b;
+  --series-other: var(--dim);
   --fuse-green: var(--green);
   --fuse-amber: var(--amber);
   --fuse-red: var(--red);
@@ -757,6 +765,51 @@ body:has(#fuse-light.amber) #chip-L3.waiting { --tone: var(--hold-fg); --tone-bg
    feed panel — display-only headlines (new selectors only; the :root
    token block above is untouched, so sibling rebases stay mechanical)
    ================================================================ */
+/* ================================================================
+   holdings, portfolio value and charts
+   ================================================================ */
+.series-1 { --series: var(--series-1); }
+.series-2 { --series: var(--series-2); }
+.series-3 { --series: var(--series-3); }
+.series-4 { --series: var(--series-4); }
+.series-other { --series: var(--series-other); }
+.swatch {
+  display: inline-block; width: var(--space-4); height: var(--space-4); margin-right: var(--space-3);
+  border-radius: var(--radius-xs); background: var(--series); vertical-align: baseline;
+}
+.holdings-panel { margin: 0 var(--space-8) var(--space-4); }
+.table-scroll { overflow-x: auto; }
+.cashline.total { border-top: var(--border-hairline); margin-top: var(--space-4); color: var(--text); }
+.pf-value { font-size: var(--fs-code); font-weight: 700; line-height: 1.15; color: var(--text-hi); }
+.pf-change { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-1); font-size: var(--fs-body); font-weight: 600; }
+.pf-change.down { color: var(--fail-fg); }
+.pf-change.up { color: var(--pass-fg); }
+.pf-change.flat { color: var(--dim); font-weight: 400; }
+.pf-split { margin-top: var(--space-3); color: var(--dim); font-size: var(--fs-meta); line-height: 1.45; }
+
+.alloc { margin-top: var(--space-5); padding: var(--space-5); border: var(--border-hairline); border-radius: var(--radius-in); background: var(--panel-2); }
+.alloc figcaption { margin-bottom: var(--space-4); font-size: var(--fs-ui); font-weight: 600; color: var(--text-hi); }
+.alloc-rows { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: var(--space-3) var(--space-5); }
+.alloc-k { color: var(--dim); font-size: var(--fs-meta); }
+.alloc-bar { display: flex; gap: 2px; height: var(--space-7); }
+.alloc-seg { min-width: 2px; background: var(--series); }
+.alloc-seg:first-child { border-radius: var(--radius-xs) 0 0 var(--radius-xs); }
+.alloc-seg:last-child { border-radius: 0 var(--radius-xs) var(--radius-xs) 0; }
+.alloc-table { margin-top: var(--space-5); border-collapse: collapse; font-size: var(--fs-meta); font-variant-numeric: tabular-nums; }
+.alloc-table th { padding: 0 var(--space-9) var(--space-1) 0; font-weight: 500; color: var(--faint); text-align: right; }
+.alloc-table td { padding: var(--space-1) var(--space-9) var(--space-1) 0; color: var(--text); text-align: right; }
+.alloc-table th:first-child, .alloc-table td:first-child { text-align: left; }
+.alloc-table td.changed { color: var(--text-hi); font-weight: 700; }
+
+.sev-scale { display: flex; justify-content: space-between; margin-top: var(--space-1); font-family: var(--mono); font-size: var(--fs-micro); color: var(--faint); }
+.sev-note { margin-top: var(--space-3); color: var(--dim); font-size: var(--fs-meta); }
+
+.rule { flex-wrap: wrap; }
+.rule-use { flex: 1 0 100%; display: flex; align-items: center; gap: var(--space-3); padding-left: var(--space-8); }
+.rule-meter { flex: 1; height: var(--space-1); overflow: hidden; background: var(--line); border-radius: var(--radius-xs); }
+.rule-meter-fill { display: block; height: 100%; background: var(--text); border-radius: var(--radius-xs); }
+.rule-used { font-family: var(--mono); font-size: var(--fs-micro); color: var(--dim); white-space: nowrap; }
+
 .feed-panel { margin: 0 18px 10px; --feed-warn: var(--amber); }
 .feed-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; margin-bottom: 2px; }
 .feed-head h2 { margin-bottom: 0; }
