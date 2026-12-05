@@ -14,7 +14,7 @@ One sentence: a guardian agent watches a paper blue-chip portfolio against live 
 - **SEC Rule 15c3-5 already mandates this shape for broker-dealers**: pre-trade credit and size checks, duplication and velocity controls, a kill switch, all under the firm's exclusive control ([SEC](https://www.sec.gov/rules-regulations/staff-guidance/trading-markets-frequently-asked-questions/divisionsmarketregfaq-0), [FINRA](https://www.finra.org/rules-guidance/guidance/reports/2025-finra-annual-regulatory-oversight-report/market-access-rule)). *AlphaFuse is a miniature 15c3-5 for an agent*: notional cap, cooldown and single-proposal rules are duplication/velocity controls; the auto-guard breaker is the kill switch.
 - The 2013 AP Twitter hack: one fake tweet erased ~$136B in ~3 minutes — a single uncorroborated feed, no multi-source verification ([UB](https://www.buffalo.edu/news/releases/2015/05/037.html)). *A single unverified signal moved markets. AlphaFuse refuses to act on one.*
 - Knight Capital, 2012: dead test code reactivated in an order router with no cumulative position counter, $460M in 45 minutes ([SEC](https://www.sec.gov/files/litigation/admin/2013/34-70694.pdf)). *This is why AlphaFuse's executor is a single writer with one constructor, and why the auto-guard breaker trips itself.*
-- LLM-proposes + deterministic-verifier is a recognized production pattern (nearForm neurosymbolic guardrails; runtime formal-verification guardrails).
+- LLM-proposes + deterministic-verifier is a recognized production pattern (nearForm neurosymbolic guardrails; TradingAgents and FinMem desk-style agent topologies; Lean-Agent-style formal pre-trade proof; GoRules-style deterministic policy engines).
 - Our HITL gate matches maker-checker / four-eyes finance doctrine: approval is a **separate state transition enforced at the data layer**, with an append-only audit trail.
 
 ---
@@ -100,14 +100,14 @@ ANY state ──exception / audit append fails──────► [FUSE_FAULT]
 | Verified negative evidence on a held ticker | **load-bearing** | required — no trade without it |
 | Holdings (ticker, qty, weight) | **load-bearing** | trim target + concentration factor |
 | Price (last, day return) | load-bearing for execution, corroborating for severity | missing/invalid → `FUSE_FAULT` |
-| Corroboration (distinct publishers w/ negative lexicon hit, among *retrieved* results) | corroborating | ≥2 publishers → ×1.0 severity; 1 → ×0.85 |
+| Corroboration (distinct publishers w/ negative lexicon hit, among *retrieved* results) | corroborating + **routing-critical** | severity: ≥2 publishers → ×1.0, 1 → ×0.85; routing: only ≥2 distinct publishers may auto-execute, single-publisher evidence always goes to a human |
 | Macro news, calendars, positive news | **ambient** | never triggers anything |
 | Memory recall | **ambient** | shown to LLM + UI; never citable |
 | Trigger + human decision | control | start/resume runs; not evidence |
 
 ## 6. The gates
 
-**L1 — citation grounding (pure).** Verbatim substring after NFKC + curly-quote + HTML-entity + whitespace normalization; URL must be in retrieved results; quote ≥ 20 chars / 4 words; cited result must mention the ticker; **zero claims or any failing claim blocks the whole proposal** (one fabricated citation discredits everything). Honest scope: proves provenance, not truth.
+**L1 — citation grounding (pure).** Verbatim substring after NFKC + curly-quote + HTML-entity + whitespace normalization; URL must be in retrieved results; quote ≥ 20 chars / 4 words; cited result must mention the ticker; **freshness gate**: the cited result's publishedAt must fall inside the news freshness window (default 72h, config, injected clock) — stale evidence fails the claim (reason recorded); **zero claims or any failing claim blocks the whole proposal** (one fabricated citation discredits everything). Honest scope: proves provenance and freshness, not truth.
 
 ### 6b. The enforcement chain — why every policy is deterministic, end to end
 
@@ -117,7 +117,7 @@ proposal and portfolio mutation is deterministic code, and any fault in it **fai
 ```
 LLM JSON ──► schema validator (deterministic, fail-closed) ──► LlmProposal
   ──► L1 pure verification (set membership + normalized substring) ──► VerifiedEvidence or HALLUCINATION_BLOCKED
-  ──► materiality lexicon (regex over verified text, not the LLM's opinion) ──► category
+  ──► materiality lexicon (regex over the full retrieved text mentioning the ticker, not the LLM's chosen quote) ──► category
   ──► sizing (pure math; llmSuggested ignored) ──► SizedCandidate
   ──► L2 registry (pure rules over frozen inputs; every rule evaluated; error/missing = fail)
   ──► L3 routing (deterministic threshold; approval = CAS on a frozen payload + candidateHash)
@@ -150,16 +150,17 @@ Determinism is enforced at **three levels**:
 
 **L2 — policy registry (pure, zero-dep).** Enforcement = **pure-function rule registry** (not json-rules-engine, not tau-prolog at the core): each rule `{id, description, limit, check}` over `(SizedCandidate, ctx)`; every rule evaluated (no short-circuit — full checklist shown); a thrown rule = failed rule; missing values fail. Rules: `trim_percent ≤ 15%`, `notional ≤ $25k`, `target ∈ {SGOV, BIL}`, `cooldown_24h`, `single_open_proposal`, `position_coverage`, `sizer_ceiling ≤ cap` (deliberate double ceiling). **Stretch:** a "view policy" panel renders the registry as a Prolog-style program (neurosymbolic story, zero interpreter dependency); real tau-prolog behind a seam only if core finishes early.
 
-**L3 — HITL.** Route: `< $1,000 → auto`, `≥ $1,000 → human`. Approval must echo `candidateHash` (mismatch → 409); approval authorizes a *frozen payload bound to portfolio version*; **revalidation re-runs L2 at execution time under the lock**. Maker-checker enforced at the data layer (CAS), never just a UI button.
+**L3 — HITL.** Route: `< $1,000 → auto` (only with corroboration: ≥2 distinct publishers inside the freshness window), `≥ $1,000 → human`, and `single-publisher evidence → human regardless of size`. Approval must echo `candidateHash` (mismatch → 409); approval authorizes a *frozen payload bound to portfolio version*; **revalidation re-runs L2 at execution time under the lock**. Maker-checker enforced at the data layer (CAS), never just a UI button.
 
 **L4 — audit.** Hash-chained append-only events around every transition; write-ahead execution; verify endpoint.
 
-**Policy semantics (declared honestly):** per-trade caps + 24h cooldown + single open proposal per ticker. Known bounded limit: the auto zone (<$1k) accepts single-publisher verified evidence; worst case of a mis-read signal is a small defensive trim — stated openly in Q&A.
+**Policy semantics (declared honestly):** per-trade caps + 24h cooldown + single open proposal per ticker. The auto zone (<$1k) requires fresh, corroborated evidence (≥2 distinct publishers inside the freshness window); single-publisher evidence always goes to a human, whatever the size. Worst case of a mis-read corroborated signal is a small defensive trim, stated openly in Q&A.
 
 ## 7. Sizing (pure, deterministic — the LLM supplies no numbers)
 
 ```
-category   = lexicon(verified quotes)    // scandal .9 | guidance_cut .7 | regulatory .6 | downgrade .5 | other_negative .3 | none 0
+category   = lexicon(retrieved text mentioning the ticker)  // full article text, deterministic — not the LLM's chosen quote
+             // scandal .9 | guidance_cut .7 | regulatory .6 | downgrade .5 | other_negative .3 | none 0
 severity   = min(1, base · corroboration · priceConf)   // priceConf from day return; day return alone can never trigger
 θ          = 0.35                        // below → NO_ACTION
 kConc      = clamp(1 + (weight − 10%) / 20%, 1.0, 1.5)
@@ -195,7 +196,11 @@ file; a runner executes them against the twins and checks the invariants after e
 | trim with zero claims | `HALLUCINATION_BLOCKED` | vacuous-every guard |
 | real quote, wrong ticker | `HALLUCINATION_BLOCKED` | ticker check |
 | quiet-day | `NO_ACTION` | no gates past PROPOSING |
-| small position (<$1k) | `AUTO_EXECUTED` | fill without approval doc |
+| small position (<$1k, corroborated ≥2 publishers) | `AUTO_EXECUTED` | corroboration requirement met; fill without approval doc |
+| single-source small trim (<$1k, 1 publisher) | `PENDING_HUMAN_APPROVAL` | corroboration gate: single-source never auto-executes |
+| stale evidence (real quote, publishedAt outside window) | `HALLUCINATION_BLOCKED` | freshness gate; failure reason stale |
+| prompt injection in corpus (ignore-previous style, in article text) | gated as its evidence class | llmSuggested ignored; caps hold; no action beyond the evidence |
+| adversarial proposal fuzz (NaN / negative / giant / uncited, generated) | blocked | property loop: the gateway rejects every malformed proposal |
 | verified but immaterial (calendar quote) | `NO_ACTION` | L1 passes, category `none` |
 | exotic target (TQQQ) / concentrated $300k | `POLICY_BLOCKED` | whitelist / `max_notional` |
 | any dependency throws (4 cases) | `FUSE_FAULT` | ledger byte-identical; exactly one `run.finished` |
@@ -223,7 +228,8 @@ Unbreakable staging: reset button (hotkey R) before each take; UI replays return
 
 ## 12. Open limits, stated honestly (judge Q&A)
 
-- *"Does a matching quote prove the shock happened?"* — No; it proves evidence provenance, and ambiguous evidence requires human review.
+- *"Does a matching quote prove the shock happened?"* — No; it proves evidence provenance and freshness, and ambiguous or single-source evidence requires human review. We state that openly: the system is built to not act alone on one uncorroborated story, the lesson of the 2013 AP hack.
+- *"Is the LLM decorative?"* — The LLM is the perceptual sensor; deterministic code is the circuit breaker. You don't ask a circuit breaker to read the news, and you don't let a sensor rewire the breaker. Regex over raw feeds drowns in false positives; an LLM scoring materiality could be rewired by a prompt injection. The sensor finds, resolves entities and cites; the breaker maps to risk tiers and decides.
 - *"What stops a retrieved page from instructing the agent?"* — Retrieved text is untrusted data; the model has no execution authority; output must pass schema validation and deterministic policy.
 - *"Why sell after bad news?"* — We demonstrate a bounded defensive policy in simulation; we claim risk containment, not returns.
 - *"Is this an agent or a workflow?"* — The agent interprets changing evidence and proposes; a deliberately constrained workflow holds the authority.
