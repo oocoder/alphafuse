@@ -314,7 +314,7 @@ kbd {
 .day-pos { color: var(--fail); }  /* negative day return is red (risk view) */
 .day-neg { color: var(--pass); }
 /* colour is never the only cue: the glyph carries the direction too */
-.positions .day-glyph { font-size: 10px; margin-right: 2px; }
+.positions .day-glyph { font-size: var(--fs-nano); margin-right: 2px; }
 
 /* empty + loading states — no bare table body, ever */
 .empty-state {
