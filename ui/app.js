@@ -191,14 +191,35 @@ async function filterAudit(cid) {
 
 /* ---------------- run stage ---------------- */
 
+/* Chip state words are for assistive tech only — the same state the class encodes,
+   spelled out so the live region reads "L3 human: waiting on a human". */
+const GATE_NAME = { L1: "citation", L2: "policy", L3: "routing", L4: "audit" };
+const CHIP_STATE = {
+  "": "pending",
+  waiting: "in flight",
+  pass: "pass",
+  fail: "fail",
+  skip: "skipped",
+};
+
+function labelChip(chip) {
+  const cls = chip.className.replace(/^chip\s*/, "").trim();
+  const state = cls === "waiting" && document.querySelector("#fuse-light.amber")
+    ? "waiting on a human"
+    : (CHIP_STATE[cls] || cls || "pending");
+  const level = chip.querySelector("b").textContent;
+  chip.setAttribute("aria-label", `${level} ${GATE_NAME[level] || level}: ${state}`);
+}
+
 function resetStage() {
   $("terminal").classList.add("hidden");
+  $("terminal").classList.remove("fault");
   $("stage").innerHTML =
     '<div class="stage-empty">Press a demo button. Every gate is deterministic code — the model only proposes.</div>';
-  const labels = { L1: "citation", L2: "policy", L3: "routing", L4: "audit" };
   for (const chip of ["L1", "L2", "L3", "L4"]) {
     $(`chip-${chip}`).className = "chip";
-    $(`chip-${chip}`).querySelector("span").textContent = labels[chip];
+    $(`chip-${chip}`).querySelector("span").textContent = GATE_NAME[chip];
+    labelChip($(`chip-${chip}`));
   }
 }
 
@@ -206,12 +227,16 @@ function setChip(id, cls, subtext) {
   const chip = $(`chip-${id}`);
   chip.className = "chip " + cls;
   if (subtext) chip.querySelector("span").textContent = subtext;
+  labelChip(chip);
 }
 
 function setTerminal(run, extra) {
   const el = $("terminal");
   const tone = CODE_TONE(run.code);
-  el.className = "terminal " + tone;
+  // FUSE_FAULT shares the red tone with the blocked verdicts — the fault modifier
+  // keeps "the gate said no" and "the system fell over" from looking identical.
+  const isFault = run.code === "FUSE_FAULT";
+  el.className = "terminal " + tone + (isFault ? " fault" : "");
   const detail = [
     run.approvalId ? `approval ${run.approvalId} · hash ${String(run.candidateHash || "").slice(0, 12)}…` : "",
     run.failedRules ? `failed rules: ${run.failedRules.join(", ")}` : "",
@@ -219,7 +244,9 @@ function setTerminal(run, extra) {
     run.fault ? `fault ${run.fault.service}/${run.fault.kind}` : "",
     extra || "",
   ].filter(Boolean).join(" · ");
-  el.innerHTML = `${run.code}${detail ? `<small>${detail}</small>` : ""}`;
+  el.innerHTML = `<span class="visually-hidden">terminal verdict: </span>` +
+    `${isFault ? '<span class="fault-kicker">⚡ system fault — failed closed</span>' : ""}` +
+    `${run.code}${detail ? `<small>${detail}</small>` : ""}`;
   el.classList.remove("hidden");
 }
 
@@ -551,18 +578,20 @@ const TONE_PILL = (code) => `terminal-pill ${CODE_TONE(code)}`;
 
 function renderLabReport(r) {
   if (!r) return;
+  // one aligned row per invariant: dot · name · detail · the state in words
   const checks = Object.entries(r.invariantChecks).map(([k, v]) => `
     <div class="check ${v.ok ? "pass" : "fail"}"><span class="dot"></span>
-      <div><div class="ck">${k}</div><div class="dt">${escapeHtml(v.detail)}</div></div></div>`).join("");
+      <span class="ck">${k}</span><span class="dt">${escapeHtml(v.detail)}</span>
+      <span class="st">${v.ok ? "PASS" : "FAIL"}</span></div>`).join("");
   const fills = (r.fills || []).length === 0 ? '<div class="muted">no trade fills</div>'
     : r.fills.map((f) => `<div class="lab-list-simple">${f.correlationId} · ${f.legs.map((l) =>
         `${l.side} ${l.qty} ${l.ticker} @ ${l.price}`).join(" + ")} · cash ${money(f.cashDelta)}</div>`).join("");
   const gate = r.gateTrace ? `
     <div class="block"><h4>Gate trace (last run)</h4><div class="checks">
-      <div class="check ${r.gateTrace.L1.status === "pass" ? "pass" : "fail"}"><span class="dot"></span><div><div class="ck">L1 citation</div><div class="dt">${r.gateTrace.L1.status}</div></div></div>
-      <div class="check ${r.gateTrace.L2.status === "pass" ? "pass" : r.gateTrace.L2.status === "not_reached" ? "fail" : "fail"}"><span class="dot" style="background:${r.gateTrace.L2.status === "not_reached" ? "var(--dim)" : r.gateTrace.L2.status === "pass" ? "var(--green)" : "var(--red)"}"></span><div><div class="ck">L2 policy</div><div class="dt">${r.gateTrace.L2.status}</div></div></div>
-      <div class="check pass"><span class="dot" style="background:${r.gateTrace.L3.status === "not_reached" ? "var(--dim)" : "#f0a92c"}"></span><div><div class="ck">L3 routing</div><div class="dt">${r.gateTrace.L3.status}</div></div></div>
-      <div class="check ${r.gateTrace.L4.status === "pass" ? "pass" : "fail"}"><span class="dot"></span><div><div class="ck">L4 audit</div><div class="dt">${r.gateTrace.L4.appended} events</div></div></div>
+      <div class="check ${r.gateTrace.L1.status === "pass" ? "pass" : "fail"}"><span class="dot"></span><span class="ck">L1 citation</span><span class="dt">${r.gateTrace.L1.status}</span><span class="st">${r.gateTrace.L1.status === "pass" ? "PASS" : "FAIL"}</span></div>
+      <div class="check ${r.gateTrace.L2.status === "pass" ? "pass" : r.gateTrace.L2.status === "not_reached" ? "fail" : "fail"}"><span class="dot" style="background:${r.gateTrace.L2.status === "not_reached" ? "var(--dim)" : r.gateTrace.L2.status === "pass" ? "var(--green)" : "var(--red)"}"></span><span class="ck">L2 policy</span><span class="dt">${r.gateTrace.L2.status}</span><span class="st">${r.gateTrace.L2.status === "pass" ? "PASS" : r.gateTrace.L2.status === "not_reached" ? "—" : "FAIL"}</span></div>
+      <div class="check pass"><span class="dot" style="background:${r.gateTrace.L3.status === "not_reached" ? "var(--dim)" : "#f0a92c"}"></span><span class="ck">L3 routing</span><span class="dt">${r.gateTrace.L3.status}</span><span class="st">${r.gateTrace.L3.status === "not_reached" ? "—" : "ROUTED"}</span></div>
+      <div class="check ${r.gateTrace.L4.status === "pass" ? "pass" : "fail"}"><span class="dot"></span><span class="ck">L4 audit</span><span class="dt">${r.gateTrace.L4.appended} events</span><span class="st">${r.gateTrace.L4.status === "pass" ? "PASS" : "FAIL"}</span></div>
     </div></div>` : "";
   $("lab-report").innerHTML = `
     <div class="block"><div class="lab-head">

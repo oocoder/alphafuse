@@ -75,6 +75,11 @@ body, button { font-variant-numeric: tabular-nums; }
 .mono { font-family: var(--mono); }
 .muted { color: var(--dim); font-weight: 400; font-size: var(--fs-meta); }
 .hidden { display: none !important; }
+/* in the accessibility tree, out of the picture — gate/verdict state spelled out */
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+}
 b { font-weight: 650; }
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -290,8 +295,9 @@ body:has(#fuse-light.amber) #chip-L3.waiting { --tone: var(--hold); }
 /* ================================================================
    terminal code — the verdict
    ================================================================ */
+/* the verdict leads the centre column — gates and evidence follow it */
 .terminal {
-  margin-top: 12px; font-family: var(--mono); font-size: var(--fs-code); font-weight: 800; letter-spacing: .03em;
+  margin-bottom: 12px; font-family: var(--mono); font-size: var(--fs-code); font-weight: 800; letter-spacing: .03em;
   line-height: 1.2; overflow-wrap: anywhere;
   color: var(--tone); border: 1px solid color-mix(in srgb, var(--tone) 65%, var(--panel)); border-left-width: 6px;
   border-radius: var(--radius); padding: 13px 18px;
@@ -301,6 +307,12 @@ body:has(#fuse-light.amber) #chip-L3.waiting { --tone: var(--hold); }
   animation: rise var(--motion);
 }
 .terminal small { display: block; font-size: var(--fs-meta); font-weight: 400; color: var(--dim); margin-top: 4px; letter-spacing: 0; text-shadow: none; }
+/* a fault is not a refusal: same red tone, deliberately different object */
+.terminal.fault { border-style: dashed; border-left-style: solid; }
+.terminal .fault-kicker {
+  display: block; font-size: var(--fs-micro); font-weight: 650; letter-spacing: var(--track);
+  text-transform: uppercase; color: var(--tone); opacity: .85; margin-bottom: 4px; text-shadow: none;
+}
 
 /* ================================================================
    stage + cards
@@ -480,12 +492,23 @@ body:has(#fuse-light.amber) #chip-L3.waiting { --tone: var(--hold); }
 }
 .ok-badge.pass { --tone: var(--pass); }
 .ok-badge.fail { --tone: var(--fail); }
-.checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 6px; }
-.check { display: flex; gap: 8px; align-items: flex-start; font-size: var(--fs-meta); border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; background: var(--panel); }
-.check .dot { width: 7px; height: 7px; border-radius: 50%; margin-top: 4px; flex-shrink: 0; }
-.check.pass .dot { background: var(--pass); } .check.fail .dot { background: var(--fail); }
-.check .ck { font-family: var(--mono); color: var(--text-hi); }
-.check .dt { color: var(--dim); font-size: var(--fs-micro); }
+/* invariants read as a table: one row per check, dot · name · detail · state */
+.checks { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.check {
+  --tone: var(--neutral);
+  display: grid; grid-template-columns: 8px minmax(0, 170px) minmax(0, 1fr) 42px;
+  gap: 10px; align-items: baseline; font-size: var(--fs-meta);
+  padding: 7px 10px; background: var(--panel); border-bottom: 1px solid var(--line);
+}
+.check:last-child { border-bottom: none; }
+.check:nth-child(even) { background: var(--panel-2); }
+.check .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--tone); align-self: center; box-shadow: 0 0 7px color-mix(in srgb, var(--tone) 65%, transparent); }
+.check.pass { --tone: var(--pass); }
+.check.fail { --tone: var(--fail); background: color-mix(in srgb, var(--fail) 12%, var(--panel)); }
+.check .ck { font-family: var(--mono); color: var(--text-hi); overflow-wrap: anywhere; }
+.check .dt { color: var(--dim); font-size: var(--fs-micro); line-height: 1.45; }
+.check .st { font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .08em; color: var(--tone); text-align: right; }
+.check.fail .ck, .check.fail .dt { color: var(--fail); }
 .lab-list-simple { font-family: var(--mono); font-size: var(--fs-micro); line-height: 1.6; color: var(--dim); overflow-wrap: anywhere; }
 .mismatch { color: var(--fail); font-family: var(--mono); font-size: var(--fs-micro); }
 .warning { color: var(--hold); font-family: var(--mono); font-size: var(--fs-micro); }
@@ -516,6 +539,15 @@ body:has(#fuse-light.amber) #chip-L3.waiting { --tone: var(--hold); }
 @media (max-width: 1240px) {
   .grid { grid-template-columns: 1fr 1fr; }
   .col.center { order: -1; grid-column: 1 / -1; }
+}
+
+/* below 1024px the three columns stack — centre (the run) still leads */
+@media (max-width: 1024px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .crashlab-body { grid-template-columns: minmax(0, 1fr); }
+  .lab-list { max-height: 220px; }
+  .check { grid-template-columns: 8px minmax(0, 1fr) 42px; }
+  .check .dt { grid-column: 2 / -1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
