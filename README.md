@@ -1,18 +1,102 @@
-# alphafuse
+# AlphaFuse
 
-> Placeholder tagline — filled in once the project direction is locked.
+> A portfolio circuit-breaker agent: it can propose. It can never blow up.
 
-Built for the **Agentic Finance Hack** (tokens&, New York) — "agents bold
-enough to act, safe enough to trust."
+AlphaFuse watches a paper blue-chip portfolio against the news. When *verified*
+negative evidence hits a holding, an LLM proposes a bounded defensive trim into
+a Treasury ETF. A deterministic four-layer fuse decides whether the proposal
+becomes a decision. The model has no authority: it supplies no numbers, it can
+not mint an executable trade, and worst case is a small defensive trim.
 
-## Status
+Give an agent too little authority and it's useless. Too much and it's
+dangerous. AlphaFuse is the balance, built.
 
-🚧 Under construction — hackathon build in progress.
+## Why it is architecturally impossible for the model to hallucinate a trade
 
-## License
+- **The executor accepts one type**, `AuthorizedDecision`, that exactly one
+  function (`fuse/authorize.ts`) can construct, and only after the citation
+  gate and the policy gate pass. There is no code path from model output to the
+  ledger that skips it.
+- **The LLM supplies no numbers.** Any numbers it emits are captured in
+  `llmSuggested`, logged, and never used. Sizing is pure math over verified
+  text: severity, concentration factor, caps.
+- **Evidence must exist, verbatim, and fresh.** Every claim's URL must be in
+  what we actually retrieved, its quote must appear character-for-character
+  inside a retrieved snippet, and it must clear a 72-hour freshness window.
+  One fabricated or stale citation blocks the whole proposal.
+- **One writer, one ledger.** Fills are append-only; the portfolio is a
+  projection, replayable from fills. Every transition appends a hash-chained
+  audit event *before* the next step: if it cannot be logged, it does not
+  happen. A public verify endpoint walks the chain.
+- **Humans own the gray zone.** Under $1,000 with corroborated evidence
+  (two independent publishers) the system may auto-execute. Single-source
+  evidence always goes to a human, whatever the size. Approval binds a frozen
+  candidate hash, and execution re-runs the policy under the lock.
 
-MIT — see [LICENSE](LICENSE).
+Exchanges solved this for markets with deterministic circuit breakers: SEC
+Rule 7.12 halts at 7/13/20% declines, LULD bands at 5/10%. Broker-dealers are
+required to run pre-trade risk checks under Rule 15c3-5. AlphaFuse brings the
+same doctrine to an agent: it is a miniature 15c3-5 with a kill switch. And the
+market already priced what happens without it: one fake AP tweet erased ~$136B
+in three minutes on a single uncorroborated source; Knight Capital lost $460M
+in 45 minutes to an unguarded automation path.
 
-## Team
+## The four layers
 
-Built by the alphafuse team during the Agentic Finance Hack.
+| Layer | Gate | What it enforces |
+|---|---|---|
+| **L1** | Citation grounding (pure) | URL in retrieved results; verbatim quote inside one snippet; ticker mentioned; 72h freshness; zero claims or any failure blocks everything |
+| **L2** | Policy registry (pure, zero-dep) | Trim ≤ 15%, notional ≤ $25k, target ∈ {SGOV, BIL}, 24h cooldown, one open proposal per ticker, double sizing ceiling; every rule evaluated, every failure listed |
+| **L3** | Human-in-the-loop | Corroborated < $1,000 auto; anything else to a human; hash-bound approvals, revalidated at execution under the lock |
+| **L4** | Audit (append-only, hash-chained) | Write-ahead: `decision.authorized` precedes every fill; `GET /api/audit/verify` walks the chain |
+
+The only probabilistic component is the proposal itself. Everything between
+proposal and portfolio mutation is deterministic code that fails closed. The
+LLM is the perceptual sensor; deterministic code is the circuit breaker. You
+don't ask a circuit breaker to read the news, and you don't let a sensor rewire
+the breaker.
+
+## Run it
+
+Zero API keys, fully offline. The demo runs on fixture-pinned digital twins of
+every external service (search, LLM, market data, audit venue, memory), so the
+same repo behaves identically with Wi-Fi off.
+
+```sh
+deno task start   # server + UI at http://localhost:8000
+deno task test    # the full deterministic gate, twins only
+```
+
+Try to break it: the crash lab runs adversarial scenarios on the twins —
+fabricated citations, stale news, prompt-injected articles, exotic targets,
+dependency faults mid-run — and checks eleven invariants after every run,
+including that the ledger is byte-identical after any fault and that reports
+are deterministic.
+
+## Live sponsors (env-flagged, never silently substituted)
+
+`ALPHAFUSE_SEARCH/LLM/MARKET/DB/MEMORY` swap any twin for a real adapter:
+You.com search (`POST /v1/search`), OpenAI proposals, MongoDB as the audit and
+fill venue, Cognee v1.0 memory (`remember`/`search`, ambient only — memory can
+never be cited). A live lane that cannot be fully built fails at boot; it never
+falls back to twins mid-run. Demo buttons always run pinned fixtures.
+
+## Honest limits
+
+- Matching quotes prove provenance and freshness, not truth. Ambiguous or
+  single-source evidence goes to a human.
+- Append-only and hash-chained means publicly verifiable, not
+  administrator-proof.
+- This is a paper ledger. There is no brokerage code, no order routing, no
+  credentials anywhere in this repo.
+- We claim risk containment, not returns.
+
+## More
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — the design of record: the
+  state machine, the enforcement chain, the boundary map, the sizing math, the
+  test matrix, the judge Q&A.
+- [docs/SUBMISSION.md](docs/SUBMISSION.md) — demo script and judge map.
+
+MIT — see [LICENSE](LICENSE). Built during the Agentic Finance Hack (tokens&,
+New York) for the Markets & Trading track.
