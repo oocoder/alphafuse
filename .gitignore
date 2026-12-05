@@ -1,0 +1,49 @@
+# agent workspaces
+.work/
+
+# environment & secrets — NEVER commit real values
+.env
+.env.*
+!.env.example
+
+# keys & credentials
+*.pem
+*.key
+*.p12
+*.crt
+id_rsa*
+id_ed25519
+secrets/
+credentials.json
+service-account*.json
+
+# dependencies
+node_modules/
+__pycache__/
+.venv/
+venv/
+
+# build output
+dist/
+build/
+.next/
+out/
+*.egg-info/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# logs & local data
+*.log
+logs/
+*.sqlite
+*.sqlite3
+*.db
+
+# agent local files
+**/.claude/settings.local.json
+**/CLAUDE.local.md

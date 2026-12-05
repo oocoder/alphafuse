@@ -1,0 +1,69 @@
+#!/bin/sh
+# Pre-commit guard for a public repo: block obvious secrets/PII from being committed.
+# Fast, zero-dependency, best-effort — not a substitute for care.
+# Install for this clone: git config core.hooksPath .githooks
+
+# Secret patterns (ERE, one per line)
+SECRET_PATTERNS='AKIA[0-9A-Z]{16}
+ASIA[0-9A-Z]{16}
+sk-ant-[A-Za-z0-9-]{20,}
+sk-[A-Za-z0-9]{20,}
+ghp_[A-Za-z0-9]{20,}
+gho_[A-Za-z0-9]{20,}
+github_pat_[A-Za-z0-9_]{20,}
+xox[baprs]-[A-Za-z0-9-]{10,}
+AIza[0-9A-Za-z_-]{30,}
+BEGIN (RSA |EC |OPENSSH |PGP |DSA )?PRIVATE KEY
+eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}'
+
+# PII-ish patterns (ERE, one per line)
+PII_PATTERNS='[A-Za-z0-9._%+-]+@(gmail|yahoo|hotmail|outlook|icloud|aol)\.(com|net|org)
+(\+1[-. ]?)?\(?[0-9]{3}\)?[-. ][0-9]{3}[-. ][0-9]{4}'
+
+# Added lines of staged text changes, excluding LICENSE and AGENTS.md
+# (those legitimately hold the MIT notice and the noreply attribution address)
+staged_plus_lines() {
+    git diff --cached -U0 --diff-filter=ACM --no-color -- . ':(exclude)LICENSE' ':(exclude)AGENTS.md'
+}
+
+secret_re=$(printf '%s' "$SECRET_PATTERNS" | paste -sd '|' -)
+pii_re=$(printf '%s' "$PII_PATTERNS" | paste -sd '|' -)
+
+failed=0
+
+# 1) Secrets check (allow obvious placeholders)
+match=$(staged_plus_lines | grep '^+' | grep -v '^+++' \
+    | grep -Ev '(AKIAIOSFODNN7EXAMPLE|your[-_]?api[-_]?key|your[-_]?token|PLACEHOLDER|xxxxx|<your|REDACTED)' \
+    | grep -E "$secret_re" | head -n 5)
+if [ -n "$match" ]; then
+    echo "✖ BLOCKED: possible secret/credential in staged changes:" >&2
+    echo "$match" | sed 's/^/    /' >&2
+    failed=1
+fi
+
+# 2) PII check
+match=$(staged_plus_lines | grep '^+' | grep -v '^+++' \
+    | grep -E "$pii_re" | head -n 5)
+if [ -n "$match" ]; then
+    echo "✖ BLOCKED: possible PII (personal email/phone) in staged changes:" >&2
+    echo "$match" | sed 's/^/    /' >&2
+    echo "  If this is a false positive, use a synthetic value instead." >&2
+    failed=1
+fi
+
+# 3) Block .env files outright (except .env.example)
+staged_env=$(git diff --cached --name-only --diff-filter=ACM | grep -E '^\.env' | grep -v '\.env\.example$' || true)
+if [ -n "$staged_env" ]; then
+    echo "✖ BLOCKED: .env file staged:" >&2
+    echo "$staged_env" | sed 's/^/    /' >&2
+    echo "  Commit .env.example with placeholder values instead." >&2
+    failed=1
+fi
+
+if [ "$failed" -ne 0 ]; then
+    echo "" >&2
+    echo "Commit rejected — this is a PUBLIC repository." >&2
+    echo "Remove/rotate the offending content, or bypass deliberately with: git commit --no-verify" >&2
+    exit 1
+fi
+exit 0
