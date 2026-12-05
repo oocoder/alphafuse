@@ -521,3 +521,39 @@ body:has(#fuse-light.amber) #chip-L3.waiting { --tone: var(--hold); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ================================================================
+   reason — the model's stated, UNVERIFIED rationale (F-2)
+   New selectors only. Deliberately NOT the snippet/evidence language:
+   this text is not verified and must not read as a citation.
+   ================================================================ */
+.reason {
+  --reason-lines: 3;
+  margin-top: 11px; min-width: 0;
+  border: 1px solid var(--line-2); border-radius: var(--radius-in);
+  padding: 9px 12px; background: var(--panel-2);
+}
+.reason-label {
+  display: flex; align-items: center; gap: 6px;
+  font-family: var(--mono); font-size: var(--fs-micro); letter-spacing: var(--track);
+  text-transform: uppercase; color: var(--faint);
+}
+.reason-label::before { content: "◆"; font-size: 9px; color: var(--accent); }
+.reason-text {
+  margin-top: 6px; font-size: var(--fs-body); line-height: 1.55;
+  color: var(--text); overflow-wrap: anywhere;
+}
+.reason-text.clamped {
+  display: -webkit-box; -webkit-line-clamp: var(--reason-lines);
+  -webkit-box-orient: vertical; overflow: hidden;
+}
+.reason-toggle {
+  margin-top: 6px; font-family: var(--mono); font-size: 10px; color: var(--dim);
+  background: none; border: 1px solid var(--line-2); border-radius: 4px;
+  padding: 2px 7px; cursor: pointer;
+  transition: color var(--motion), border-color var(--motion);
+}
+.reason-toggle:hover, .reason-toggle:focus-visible { color: var(--text-hi); border-color: var(--accent); }
+.reason.legacy .reason-text { color: var(--faint); font-style: italic; }
+.pending-card .reason { margin-top: 0; margin-bottom: 11px; }
+.lab-report .reason { margin-top: 0; }

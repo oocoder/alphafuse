@@ -132,6 +132,7 @@ function renderPending() {
       <div class="desc">trim <b class="mono">${a.ticker}</b> → <b class="mono">${a.target}</b>
         <span class="muted">(portfolio v${a.portfolioVersion})</span></div>
       <div class="notional">${money(a.notional)}</div>
+      ${renderReason(a.rationale)}
       <div class="pending-actions">
         <button class="btn approve" data-action="approve">APPROVE</button>
         <button class="btn reject" data-action="reject">REJECT</button>
@@ -139,7 +140,8 @@ function renderPending() {
       <div class="pending-note">approval is a CAS state transition — approval must echo <span class="mono">${short}…</span></div>
     </div>`;
   }).join("");
-  for (const btn of wrap.querySelectorAll("button")) {
+  // scoped to the decision buttons: a card may also hold a .reason-toggle
+  for (const btn of wrap.querySelectorAll(".pending-actions button")) {
     btn.addEventListener("click", () => {
       const card = btn.closest(".pending-card");
       decidePending(card.dataset.id, card.dataset.hash, btn.dataset.action, btn);
@@ -149,10 +151,10 @@ function renderPending() {
 }
 
 function disablePendingButtons() {
-  for (const b of $("pending").querySelectorAll("button")) b.disabled = true;
+  for (const b of $("pending").querySelectorAll(".pending-actions button")) b.disabled = true;
 }
 function enablePendingButtons() {
-  for (const b of $("pending").querySelectorAll("button")) b.disabled = false;
+  for (const b of $("pending").querySelectorAll(".pending-actions button")) b.disabled = false;
 }
 
 const CODE_TONE = (code) => TERMINAL_TONE[code] || "dim";
@@ -260,6 +262,36 @@ function escapeHtml(s) {
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
+/* ---------------- reason component (F-2) ----------------
+   The model's stated rationale. UNVERIFIED text: labelled as such in words
+   (never colour alone), escaped through escapeHtml() like every other model or
+   retrieved string, never styled as evidence, and clamped with a real button
+   when long. A missing reason (legacy record) reads "no reason recorded". */
+
+const REASON_LABEL = "model's stated reason · unverified";
+const REASON_CLAMP_CHARS = 180; // ~3 lines at the card width
+
+function renderReason(rationale) {
+  const text = typeof rationale === "string" ? rationale.trim() : "";
+  const label = `<div class="reason-label">${REASON_LABEL}</div>`;
+  if (!text) {
+    return `<div class="reason legacy">${label}<div class="reason-text">no reason recorded</div></div>`;
+  }
+  const clamp = text.length > REASON_CLAMP_CHARS;
+  return `<div class="reason">${label}
+    <div class="reason-text${clamp ? " clamped" : ""}">${escapeHtml(text)}</div>
+    ${clamp ? '<button class="reason-toggle" type="button" aria-expanded="false">show more</button>' : ""}
+  </div>`;
+}
+
+/* One delegated listener: reason blocks are injected by several renderers. */
+function toggleReason(btn) {
+  const text = btn.closest(".reason").querySelector(".reason-text");
+  const expanded = text.classList.toggle("clamped") === false;
+  btn.setAttribute("aria-expanded", String(expanded));
+  btn.textContent = expanded ? "show less" : "show more";
+}
+
 function renderCitations(L1) {
   const claims = (L1.claims || []);
   const cards = claims.length === 0
@@ -314,11 +346,13 @@ function renderRouting(L3, candidate) {
       <h3>L3 · human approval required — notional ${money(L3.notional)} ≥ ${money(L3.threshold)}</h3>
       ${renderCandidate(candidate)}
       <div class="hash" style="margin-top:8px">approval ${appr.id} bound to candidateHash ${String(appr.candidateHash || "").slice(0, 16)}…</div>
+      ${renderReason(candidate && candidate.rationale)}
     </div>`);
   } else {
     $("stage").insertAdjacentHTML("beforeend", `<div class="card exec-card">
       <h3>L3 · auto zone — corroborated evidence, notional below ${money(L3.threshold)}</h3>
       ${renderCandidate(candidate)}
+      ${renderReason(candidate && candidate.rationale)}
     </div>`);
   }
 }
@@ -383,9 +417,9 @@ async function runScenario(fixtureId, label) {
   if (gateTrace.L1.status === "not_reached") {
     // The model proposed no action on this evidence — the gates were never reached.
     setChip("L1", "skip");
+    // The model's own stated reason for proposing nothing, not a canned line.
     $("stage").innerHTML = '<div class="card"><h3>Proposal · no action</h3>' +
-      '<div class="snippet-text">No verified negative evidence on any held name. The model proposes, ' +
-      'the gates dispose — and on a quiet day nothing moves.</div></div>';
+      renderReason((snapshot.proposal || {}).rationale) + "</div>";
     return finishRun(gateTrace, run, snapshot);
   }
   const l1ok = gateTrace.L1.status === "pass";
@@ -571,6 +605,7 @@ function renderLabReport(r) {
       <span class="${TONE_PILL(r.terminalCode)}">${r.terminalCode}</span>
       <span class="muted">fresh session · digest ${String(r.scenarioDigest).slice(0, 12)}…</span>
     </div></div>
+    <div class="block"><h4>Proposal reason</h4>${renderReason(r.proposalReason)}</div>
     <div class="block"><h4>Invariant checks</h4><div class="checks">${checks}</div></div>
     ${r.mismatches.length ? `<div class="block"><h4>Mismatches (expected vs actual)</h4>${r.mismatches.map((m) => `<div class="mismatch">✗ ${escapeHtml(m)}</div>`).join("")}</div>` : ""}
     ${r.warnings.length ? `<div class="block"><h4>Warnings</h4>${r.warnings.map((w) => `<div class="warning">! ${escapeHtml(w)}</div>`).join("")}</div>` : ""}
@@ -583,6 +618,12 @@ function renderLabReport(r) {
 /* ---------------- boot ---------------- */
 
 $("btn-reset").addEventListener("click", resetSession);
+
+/* Reason blocks are re-rendered constantly; one delegated listener covers all. */
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest && e.target.closest(".reason-toggle");
+  if (btn) toggleReason(btn);
+});
 
 window.addEventListener("keydown", (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
