@@ -18,7 +18,7 @@ import {
   relativeTime,
 } from "../ui/feed.js";
 
-const XSS = '<script>alert(1)</script>';
+const XSS = "<script>alert(1)</script>";
 const QUOTE_BREAK = '" onmouseover="alert(1)';
 
 function item(over = {}) {
@@ -67,11 +67,18 @@ Deno.test("feed item shows publisher and relative time, no fabricated date", () 
   assertEquals(relativeTime("2026-01-03T11:59:30.000Z", now), "just now");
   assertEquals(relativeTime(null, now), "no timestamp");
   assertEquals(relativeTime("not-a-date", now), "no timestamp");
-  assertStringIncludes(feedItemHtml(item({ publishedAt: null }), now), "no timestamp");
+  assertStringIncludes(
+    feedItemHtml(item({ publishedAt: null }), now),
+    "no timestamp",
+  );
 });
 
 Deno.test("feed item lists every attributed ticker and marks the active one", () => {
-  const html = feedItemHtml(item({ tickers: ["MEGA", "NVDA"] }), undefined, "NVDA");
+  const html = feedItemHtml(
+    item({ tickers: ["MEGA", "NVDA"] }),
+    undefined,
+    "NVDA",
+  );
   assertEquals(html.split("feed-tag").length - 1, 3); // bar + 2 tags
   assertStringIncludes(html, '<span class="feed-tag on">NVDA</span>');
   assertStringIncludes(html, '<span class="feed-tag">MEGA</span>');
@@ -80,7 +87,7 @@ Deno.test("feed item lists every attributed ticker and marks the active one", ()
 Deno.test("feed list is a list landmark of items", () => {
   const html = feedListHtml([item(), item({ id: "h2" })]);
   assertStringIncludes(html, '<ul class="feed-list"');
-  assertEquals(html.split("<li class=\"feed-item\"").length - 1, 2);
+  assertEquals(html.split('<li class="feed-item"').length - 1, 2);
 });
 
 Deno.test("ticker chips are buttons with a pressed state and escaped names", () => {
@@ -113,10 +120,12 @@ Deno.test("panel body renders loading, empty, degraded and populated states", ()
 
 Deno.test("the untrusted-headlines label is present in every state", () => {
   const label = "untrusted headlines — not evidence for trades";
-  for (const body of [
-    feedPanelBodyHtml({ loading: true }),
-    feedPanelBodyHtml({ items: [] }),
-    feedPanelBodyHtml({ items: [], degraded: true }),
-    feedPanelBodyHtml({ items: [item()], tickers: ["MEGA"], active: "MEGA" }),
-  ]) assertStringIncludes(body, label);
+  for (
+    const body of [
+      feedPanelBodyHtml({ loading: true }),
+      feedPanelBodyHtml({ items: [] }),
+      feedPanelBodyHtml({ items: [], degraded: true }),
+      feedPanelBodyHtml({ items: [item()], tickers: ["MEGA"], active: "MEGA" }),
+    ]
+  ) assertStringIncludes(body, label);
 });

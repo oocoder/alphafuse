@@ -489,6 +489,9 @@ async function resetSession() {
   resetStage();
   $("stage-title").textContent = "Run stage";
   renderShell();
+  // the feed panel is display-only and reads the CURRENT portfolio — a reset
+  // changes the holdings, so ask ui/feed.js to re-fetch GET /api/feed
+  if (globalThis.alphafuseFeed) globalThis.alphafuseFeed.refresh();
   toast("session reset — fresh store, fresh clock");
 }
 

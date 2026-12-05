@@ -4,7 +4,7 @@
  * runtime. Run from the repo root: deno run -A scripts/build-edge.ts
  */
 const UI_DIR = new URL("../ui/", import.meta.url);
-const FILES = ["index.html", "app.js", "style.css"];
+const FILES = ["index.html", "app.js", "feed.js", "style.css"];
 
 const entries: Record<string, string> = {};
 for (const name of FILES) {
