@@ -34,7 +34,8 @@ export class SystemClock implements Clock {
 }
 
 export interface LiveDeps {
-  readonly fetchFn?: typeof fetch;           // injected into every HTTP adapter
+  // Adapter fetch contract (URL string + RequestInit); the global fetch satisfies it.
+  readonly fetchFn?: (url: string, init?: RequestInit) => Promise<Response>;
   readonly mongoClientFactory?: MongoClientFactory;
 }
 
@@ -109,12 +110,12 @@ export async function makeLiveSet(config: Config, deps: LiveDeps = {}): Promise<
     deps.mongoClientFactory ? { clientFactory: deps.mongoClientFactory } : {},
   );
 
-  const fetchFn = deps.fetchFn ?? fetch;
+  const fetchFn = deps.fetchFn ?? ((url: string, init?: RequestInit) => fetch(url, init));
   const timeoutMs = config.dependencyTimeoutMs;
   const services = {
     search: makeYoucom(
       { apiKey: config.live.youcomApiKey!, base: config.live.youcomBase, timeoutMs },
-      fetchFn as (url: string, init?: RequestInit) => Promise<Response>,
+      fetchFn,
     ),
     llm: makeOpenai(
       {
@@ -123,16 +124,16 @@ export async function makeLiveSet(config: Config, deps: LiveDeps = {}): Promise<
         model: config.live.openaiModel!,
         timeoutMs,
       },
-      fetchFn as (url: string, init?: RequestInit) => Promise<Response>,
+      fetchFn,
     ),
     market: makeStooq(
       { base: config.live.marketBase, timeoutMs },
-      fetchFn as (url: string, init?: RequestInit) => Promise<Response>,
+      fetchFn,
     ),
     audit,
     memory: makeCognee(
       { base: config.live.cogneeBase!, timeoutMs },
-      fetchFn as (url: string, init?: RequestInit) => Promise<Response>,
+      fetchFn,
     ),
   };
   return Object.freeze({

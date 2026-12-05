@@ -194,7 +194,7 @@ type ApprovalStatus = ApprovalDoc["status"];
 // ── factory ─────────────────────────────────────────────────────────────────
 
 async function defaultClientFactory(config: MongoConfig): Promise<MongoClientLike> {
-  const { MongoClient } = await import("npm:mongodb");
+  const { MongoClient } = await import("npm:mongodb@^6.20.0");
   const client = new MongoClient(config.uri, {
     serverSelectionTimeoutMS: config.timeoutMs,
     connectTimeoutMS: config.timeoutMs,
@@ -328,8 +328,9 @@ export async function makeMongoAudit(
             for (let attemptIndex = 0; attemptIndex < 3; attemptIndex++) {
               seq += 1;
               const hash = await hashOf(seq, ts, e, payload, chainHash);
+              const event = buildEvent(seq, ts, e, payload, chainHash, hash);
               try {
-                await events.insertOne(buildEvent(seq, ts, e, payload, chainHash, hash));
+                await events.insertOne(event);
               } catch (insertError) {
                 const error = auditError(insertError, "events.append");
                 // A forked second writer advanced the head: re-read it and retry.
@@ -344,7 +345,9 @@ export async function makeMongoAudit(
                 }
                 return { ok: false, error };
               }
-              return ok(Object.freeze(eventToPort(buildEvent(seq, ts, e, payload, chainHash, hash))));
+              chainSeq = seq;
+              chainHash = hash;
+              return ok(Object.freeze(eventToPort(event)));
             }
             return {
               ok: false,
