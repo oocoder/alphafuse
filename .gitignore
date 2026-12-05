@@ -51,3 +51,6 @@ logs/
 .env*
 .edge-ui.ts
 api/index.mjs
+
+# storybook build output
+storybook-static/
