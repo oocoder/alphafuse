@@ -115,6 +115,30 @@ fill venue, Cognee v1.0 memory (`remember`/`search`, ambient only — memory can
 never be cited). A live lane that cannot be fully built fails at boot; it never
 falls back to twins mid-run. Demo buttons always run pinned fixtures.
 
+## Ticker feed (display-only)
+
+`GET /api/feed` (optional `?ticker=`) returns headlines for the tickers the
+portfolio currently holds: `{items, degraded}`, always HTTP 200. Items are
+derived from the existing `SearchPort` lane — attributed only to held tickers
+they actually mention, deduped by canonical URL, newest first with undated
+items last, capped at 50. A failing news lane returns an empty list with
+`degraded: true`; it never 500s and never raises a fuse or run fault.
+
+The feed has **no authority**. It is not a signal: it cannot reach the fuse,
+the LLM prompt, the citation gate or memory, and feed reads write nothing to
+the audit chain (the same treatment the other display-only read, `GET
+/api/state`, gets — the chain exists to make decision authority traceable, and
+the feed has none). `tests/boundaries.test.ts` enforces the isolation. Treat
+the headlines as untrusted: they are not evidence for trades.
+
+**OPEN QUESTION Q-1 (recorded, not decided).** Is the existing `SearchPort`
+(twin fixtures + You.com live) the intended data source for the ticker feed, or
+is a dedicated news/feed provider wanted? Nothing in this repo provides
+per-ticker news other than `SearchPort`. This change deliberately does NOT
+pick or add a provider, key, or paid API; the `FeedPort` interface
+(`src/feed/ports.ts`) exists so a dedicated source can be dropped in later
+without touching the API or the UI.
+
 ## Honest limits
 
 - Matching quotes prove provenance and freshness, not truth. Ambiguous or
