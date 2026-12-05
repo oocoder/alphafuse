@@ -30,7 +30,7 @@ function hit(partial: Partial<SearchHit> & { id: string }): SearchHit {
     title: partial.title ?? "untitled",
     snippets: partial.snippets ?? [],
     publisher: partial.publisher ?? "Example Wire",
-    publishedAt: partial.publishedAt ?? "2026-12-01T00:00:00.000Z",
+    publishedAt: "publishedAt" in partial ? partial.publishedAt! : "2026-12-01T00:00:00.000Z",
   };
 }
 
@@ -200,9 +200,11 @@ Deno.test("GET /api/feed returns the documented shape on the twin lane", async (
 
 Deno.test("GET /api/feed?ticker= filters to that held ticker", async () => {
   const all = await getFeed();
-  const held = [...new Set(all.json.items.flatMap((i: { tickers: string[] }) => i.tickers))];
-  assert(held.length >= 2, `expected >=2 attributed tickers, got ${JSON.stringify(held)}`);
-  const target = held[0] as string;
+  const attributed = [
+    ...new Set(all.json.items.flatMap((i: { tickers: string[] }) => i.tickers)),
+  ] as string[];
+  assert(attributed.length > 0, "the twin corpus attributes at least one ticker");
+  const target = attributed[0];
   const { status, json } = await getFeed(`?ticker=${target}`);
   assertEquals(status, 200);
   assertEquals(json.degraded, false);
@@ -212,6 +214,21 @@ Deno.test("GET /api/feed?ticker= filters to that held ticker", async () => {
     json.items.length,
     all.json.items.filter((i: { tickers: string[] }) => i.tickers.includes(target)).length,
   );
+
+  // A ticker that IS held but has no attributed headline: empty, not degraded,
+  // and items belonging to other held tickers are absent.
+  const state2 = await getFeed();
+  const heldWithout = (JSON.parse(
+    await (await app.request("/api/state")).text(),
+  ) as { portfolio: { positions: { ticker: string }[] } }).portfolio.positions
+    .map((p) => p.ticker)
+    .find((t) => !attributed.includes(t));
+  assert(heldWithout !== undefined, "the demo portfolio holds an unattributed ticker");
+  const filtered = await getFeed(`?ticker=${heldWithout}`);
+  assertEquals(filtered.status, 200);
+  assertEquals(filtered.json.degraded, false);
+  assertEquals(filtered.json.items, []);
+  assert(state2.json.items.length > filtered.json.items.length, "the filter narrowed the list");
 });
 
 Deno.test("GET /api/feed is deterministic on the twin lane", async () => {
