@@ -45,6 +45,7 @@ export interface SignalBundle {
   quotes: Quote[];
   news: NewsResult[];
   memory: MemoryItem[];
+  degraded?: readonly "memory"[];
 }
 
 export type ProposalAction = "no_action" | "trim";
@@ -176,3 +177,24 @@ export interface PortfolioProjection {
 }
 
 export type { AuthorizedDecision } from "./fuse/authorize.ts";
+
+export interface RunResult {
+  cid?: string;
+  code: TerminalRunCode | "PENDING_HUMAN_APPROVAL" | "RUN_BUSY" | "APPROVAL_NOT_FOUND" | "APPROVAL_CONFLICT";
+  http: 200 | 409;
+  stage?: string;
+  failedRules?: string[];
+  approvalId?: string;
+  candidateHash?: string;
+  fault?: import("./services/ports.ts").PortError;
+  auditUnavailable?: boolean;
+  stale?: boolean;
+}
+
+export interface GateTrace {
+  L1: { status: "pass" | "fail" | "not_reached"; claims: {url:string;quote:string;ok:boolean;reason?:string}[]; vacuous?:true };
+  sizing?: {category:string; severity:number;sellQty:number;notional:number};
+  L2: {status:"pass"|"fail"|"not_reached"; rules:{id:string;passed:boolean;observed:string;limit:string}[]};
+  L3: {status:"auto"|"human"|"not_reached";notional?:number;threshold:1000;approval?:{id:string;candidateHash:string;outcome:"pending"|"approved"|"rejected"|"expired"|"hash_mismatch"}};
+  L4: {status:"pass"|"fail";appended:number;runFinished:number;fault?:import("./services/ports.ts").PortError};
+}
