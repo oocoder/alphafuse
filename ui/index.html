@@ -16,17 +16,47 @@
     </div>
   </div>
   <div class="header-right">
+    <div class="header-tools">
+      <span id="sim-flag" class="sim-flag" title="where this session's news, prices and AI model come from">Simulated data</span>
+      <button id="sim-toggle" class="sim-toggle" type="button" role="switch" aria-checked="false" aria-controls="sim-controls">
+        <span>Simulation controls</span>
+        <span class="sim-track" aria-hidden="true"><span class="sim-knob"></span></span>
+        <span id="sim-toggle-word" class="sim-word">Off</span>
+      </button>
+    </div>
     <div id="badges" class="badges" title="service provenance for the last run"></div>
     <div id="banner" class="banner hidden"></div>
   </div>
 </header>
 
+<!-- Price strip: every holding's last price and move, cash, and the fuse state -->
+<div id="tape" class="tape" aria-label="Prices"></div>
+
+<!-- Simulation controls: everything that drives the demo, in one layer that can
+     be shown or hidden. Hiding it changes nothing else on the page. -->
+<section id="sim-controls" class="sim-controls hidden" aria-label="Simulation controls">
+<div class="sim-head">
+  <span class="sim-tag">Simulation controls</span>
+  <span class="sim-note">For demos. Hide this bar and the app keeps showing the same simulated news, prices and results.</span>
+</div>
 <nav id="demobar">
   <span class="demobar-label">Send a signal</span>
   <div id="demo-buttons" class="demo-buttons"></div>
   <button id="btn-reset" class="btn ghost" title="hotkey R">Start over</button>
   <span class="hint">keys: <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> · start over <kbd>R</kbd></span>
 </nav>
+
+<!-- Crash lab -->
+<section id="crashlab-wrap" class="crashlab-wrap">
+  <details id="crashlab">
+    <summary>Stress tests <span class="muted">run any scenario from a clean start, on simulated services (the crash lab)</span></summary>
+    <div class="crashlab-body">
+      <div id="lab-list" class="lab-list"></div>
+      <div id="lab-report" class="lab-report"><span class="muted">Pick a scenario to run it through the fuse.</span></div>
+    </div>
+  </details>
+</section>
+</section>
 
 <main class="grid">
 
@@ -42,17 +72,17 @@
         </div>
       </div>
     </div>
-    <div class="panel" id="pf-panel" aria-busy="true">
-      <h2>What you hold <span class="muted" id="pf-version"></span></h2>
-      <div id="pf-loading" class="pf-loading">
-        <span class="sr-only">Loading your holdings…</span>
-        <span class="skel-row"></span><span class="skel-row"></span><span class="skel-row"></span>
+    <div class="panel" id="decision">
+      <h2>Needs your approval</h2>
+      <div id="pending" class="pending">
+        <div class="empty-state">Nothing needs your approval.</div>
       </div>
-      <table class="positions">
-        <thead><tr><th>Holding</th><th>Shares</th><th>Price</th><th>Today</th><th>Share</th></tr></thead>
-        <tbody id="positions"></tbody>
-      </table>
-      <div class="cashline">Cash <span id="cash" class="mono"></span></div>
+    </div>
+    <div class="panel" id="pf-summary">
+      <h2>Portfolio value</h2>
+      <div id="pf-value" class="pf-value mono">—</div>
+      <div id="pf-change" class="pf-change flat"></div>
+      <div id="pf-split" class="pf-split"></div>
     </div>
     <div class="panel">
       <h2>Trades</h2>
@@ -74,16 +104,16 @@
       </div>
     </div>
     <div id="stage" class="stage">
-      <div class="stage-empty">Send a signal. You'll watch an AI propose a trade and four code checks decide what happens to it.</div>
+      <div class="stage-empty" data-idle="1">No signal has arrived yet.</div>
     </div>
   </section>
 
   <!-- RIGHT: approvals + audit tail -->
   <section class="col right">
     <div class="panel">
-      <h2>Needs your approval</h2>
-      <div id="pending" class="pending">
-        <div class="empty-state">Nothing needs your approval.</div>
+      <h2>Signals <span class="muted">news about your holdings, and what came of it</span></h2>
+      <div id="signals" class="signals">
+        <div class="empty-state">No signals yet.</div>
       </div>
     </div>
     <div class="panel">
@@ -94,19 +124,32 @@
   </section>
 </main>
 
+<!-- Holdings: every position with its shares, price, value and share of the portfolio -->
+<section class="panel holdings-panel" id="pf-panel" aria-busy="true" aria-label="What you hold">
+  <h2>What you hold <span class="muted" id="pf-version"></span></h2>
+  <div class="source-line">
+    <span>Source</span>
+    <span id="source-name" class="source-name">Simulated portfolio</span>
+    <span class="signal-outcome green">Connected</span>
+    <span id="source-count"></span>
+    <a href="/ui/sources.html">Manage sources</a>
+  </div>
+  <div id="pf-loading" class="pf-loading">
+    <span class="sr-only">Loading your holdings…</span>
+    <span class="skel-row"></span><span class="skel-row"></span><span class="skel-row"></span>
+  </div>
+  <div class="table-scroll">
+    <table class="positions">
+      <thead><tr><th>Holding</th><th>Shares</th><th>Price</th><th>Value</th><th>Today</th><th>Share of holdings</th></tr></thead>
+      <tbody id="positions"></tbody>
+    </table>
+  </div>
+  <div class="cashline">Cash, not invested <span id="cash" class="mono"></span></div>
+  <div class="cashline total">Total <span id="pf-total" class="mono"></span></div>
+</section>
+
 <!-- Feed: display-only headlines for the held tickers (never evidence) -->
 <section id="feed-panel" class="panel feed-panel" aria-label="Feed"></section>
-
-<!-- Crash lab -->
-<section id="crashlab-wrap" class="crashlab-wrap">
-  <details id="crashlab">
-    <summary>Stress tests <span class="muted">run any scenario from a clean start, on simulated services (the crash lab)</span></summary>
-    <div class="crashlab-body">
-      <div id="lab-list" class="lab-list"></div>
-      <div id="lab-report" class="lab-report"><span class="muted">Pick a scenario to run it through the fuse.</span></div>
-    </div>
-  </details>
-</section>
 
 <div id="toast" class="toast hidden"></div>
 <script src="/ui/app.js"></script>

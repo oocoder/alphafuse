@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AlphaFuse: portfolio sources</title>
+<link rel="stylesheet" href="/ui/style.css">
+</head>
+<body>
+<header id="topbar">
+  <div class="brand">
+    <span class="brand-mark">fuse</span>
+    <div>
+      <h1>AlphaFuse</h1>
+      <p class="tagline">The AI proposes trades. Code decides whether they go through.</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="header-tools"><span class="sim-flag">Simulated data</span></div>
+  </div>
+</header>
+
+<!-- Static for now: this page explains how a portfolio gets connected. The three
+     ways to add a source are not wired in the demo, and say so. -->
+<main class="sources-page">
+  <div>
+    <a href="/">Back to overview</a>
+    <h1>Portfolio sources</h1>
+    <p>Where AlphaFuse reads your holdings from. A signal is only checked against holdings it can see.</p>
+  </div>
+
+  <section class="panel" aria-label="Connected sources">
+    <h2>Connected</h2>
+    <div class="source-row">
+      <div>
+        <span class="source-name">Simulated portfolio</span>
+        <span class="signal-outcome green">Connected</span>
+        <p>The demo portfolio every scenario starts from. Its holdings, prices and news are simulated.</p>
+      </div>
+      <a href="/">See what it holds</a>
+    </div>
+  </section>
+
+  <section aria-label="Add a source">
+    <h2>Add a source</h2>
+    <p class="source-unavailable">These three are shown to explain the flow. None of them is available in the demo yet.</p>
+    <div class="sources-grid">
+      <div class="panel source-card">
+        <h3>Link a brokerage account</h3>
+        <p>Sign in with your broker. Holdings and prices stay in sync on their own. Best if you want approved trades placed for you.</p>
+        <button class="btn" type="button" disabled>Link account</button>
+      </div>
+      <div class="panel source-card">
+        <h3>Upload a holdings file</h3>
+        <p>A CSV with one row per holding: ticker and number of shares. Good for a one-time import. You update it when your holdings change.</p>
+        <button class="btn" type="button" disabled>Upload CSV</button>
+      </div>
+      <div class="panel source-card">
+        <h3>Enter holdings by hand</h3>
+        <p>Type a ticker and a share count. Good for trying AlphaFuse on a few positions.</p>
+        <button class="btn" type="button" disabled>Add a holding</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="sources-grid">
+    <section class="panel" aria-label="How connecting works">
+      <h2>How connecting works</h2>
+      <ol class="sources-steps">
+        <li><b>Choose a source.</b> A brokerage link, a file, or holdings typed in by hand.</li>
+        <li><b>Check what was read.</b> You see every holding with its shares and value before anything is watched.</li>
+        <li><b>AlphaFuse starts watching.</b> When a signal arrives about one of those holdings, it is checked, and you are asked to approve any change.</li>
+      </ol>
+    </section>
+    <section class="panel" aria-label="What a source lets AlphaFuse do">
+      <h2>What a source lets AlphaFuse do</h2>
+      <ul class="sources-can">
+        <li><span class="signal-outcome green">Can</span><span>Read your holdings, share counts and prices</span></li>
+        <li><span class="signal-outcome green">Can</span><span>Propose a trade when a signal passes every check</span></li>
+        <li><span class="signal-outcome red">Can't</span><span>Place a trade above your sign-off limit without your approval</span></li>
+        <li><span class="signal-outcome red">Can't</span><span>Move proceeds anywhere except your approved funds</span></li>
+      </ul>
+    </section>
+  </div>
+</main>
+</body>
+</html>
