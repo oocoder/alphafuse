@@ -20,7 +20,7 @@ Facts verified against the event's Luma page (luma.com/financehack) and partner 
 - **Tagline:** A portfolio circuit-breaker agent: it can propose, it can never blow up.
 - **Short description:** AlphaFuse watches a paper portfolio against live news. When verified negative evidence hits a holding, the LLM proposes a bounded defensive trim into a Treasury ETF. A deterministic four-layer fuse decides: citation grounding, hard policy limits, human sign-off, hash-chained audit. The model has no authority. Worst case, a small defensive trim. That is the point.
 - **Repo:** https://github.com/oocoder/alphafuse (public, MIT, README leads with the pitch)
-- **Video:** unlisted link, ~90 seconds, 1080p screen recording of the offline twin demo
+- **Video:** https://github.com/oocoder/alphafuse/releases/tag/demo-video — ~2:10, 1080p, narrated product cut (smooth zooms, crossfades, whooshes, captions); the same asset name is re-clobbered on video updates so the submitted link never changes
 - **Team names and emails:** go on the submission form only, never in the repo (AGENTS.md rule)
 
 ## 3. Judge map (who is at the table, what they will look for)

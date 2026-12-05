@@ -37,6 +37,7 @@ import { asAuditPort, fromPortEvent } from "../services/audit-port.ts";
 import { AuditLog, verifyChain } from "../store/audit.ts";
 import { configFromEnv, type Config } from "../config.ts";
 import type { RunResult, SizedCandidate } from "../types.ts";
+import { reasonOf } from "../core/reason.ts";
 import type { AuditEvent, FillRecord } from "../services/ports.ts";
 import type { Scenario } from "../lab/scenario.ts";
 
@@ -60,6 +61,8 @@ function runResultOf(step: StepReport): RunResult {
 
 export interface PendingApproval {
   readonly id: string;
+  /** The model's stated, UNVERIFIED reason; null for legacy records. */
+  readonly rationale: string | null;
   readonly candidateHash: string;
   readonly notional: number;
   readonly ticker: string;
@@ -78,6 +81,11 @@ export interface PositionView {
   readonly weight: number;
 }
 
+/** The deterministic candidate plus the carried model reason (null when absent). */
+export type CandidateView = Omit<SizedCandidate, "rationale"> & {
+  readonly rationale: string | null;
+};
+
 export interface DemoSnapshot {
   readonly lane: "demo";
   readonly asOf: string;
@@ -89,7 +97,9 @@ export interface DemoSnapshot {
   };
   readonly fuse: "green" | "amber" | "red";
   readonly pending: readonly PendingApproval[];
-  readonly candidate: SizedCandidate | null;
+  readonly candidate: CandidateView | null;
+  /** Latest proposal's action and stated reason (no_action included). */
+  readonly proposal: { readonly action: string; readonly rationale: string | null } | null;
   readonly evidence: {
     readonly url: string;
     readonly title: string;
@@ -232,7 +242,7 @@ export class DemoState {
 
   /** GET /api/audit?cid= — events of one run, or the session tail. */
   async auditEvents(cid?: string): Promise<
-    { seq: number; ts: string; kind: string; cid: string; code?: string }[]
+    { seq: number; ts: string; kind: string; cid: string; code?: string; rationale?: string }[]
   > {
     const events = await eventsScan(this.session);
     const slice = cid ? events.filter((e) => e.correlationId === cid) : events.slice(-100);
@@ -240,12 +250,20 @@ export class DemoState {
       const code = e.kind === "run.finished"
         ? (e.payload as { code?: string } | undefined)?.code
         : undefined;
+      // Row detail for the rows where a proposal appears: the model's stated,
+      // UNVERIFIED reason. Omitted entirely for legacy records without one.
+      const reason = e.kind === "proposal.received"
+        ? reasonOf((e.payload as { proposal?: unknown }).proposal)
+        : e.kind === "approval.created"
+        ? reasonOf((e.payload as { candidate?: unknown }).candidate)
+        : null;
       return {
         seq: e.seq,
         ts: e.ts,
         kind: e.kind,
         cid: e.correlationId,
         ...(code ? { code } : {}),
+        ...(reason ? { rationale: reason } : {}),
       };
     });
   }
@@ -280,8 +298,28 @@ export class DemoState {
 
     // Latest candidate — deterministic sizing output; the LLM's numbers are ignored.
     const sizingEvent = [...events].reverse().find((e) => e.kind === "sizing");
-    const candidate = sizingEvent
+    const sizedOutput = sizingEvent
       ? ((sizingEvent.payload as { output: SizedCandidate | null }).output) ?? null
+      : null;
+    // The reason rides with the proposal event, never with the pure sizing output.
+    const proposalEvents = events.filter((e) => e.kind === "proposal.received");
+    const reasonForRun = (cid: string): string | null =>
+      reasonOf(
+        ([...proposalEvents].reverse().find((e) => e.correlationId === cid)
+          ?.payload as { proposal?: unknown } | undefined)?.proposal,
+      );
+    const candidate: CandidateView | null = sizedOutput
+      ? { ...sizedOutput, rationale: reasonForRun(sizingEvent!.correlationId) }
+      : null;
+    const lastProposalEvent = proposalEvents.at(-1);
+    const lastProposal = lastProposalEvent
+      ? (lastProposalEvent.payload as { proposal: { action?: unknown } }).proposal
+      : null;
+    const proposal = lastProposal
+      ? {
+        action: typeof lastProposal.action === "string" ? lastProposal.action : "unknown",
+        rationale: reasonOf(lastProposal),
+      }
       : null;
 
     // Fuse light: amber while a human decision is pending, red on the latest
@@ -290,6 +328,7 @@ export class DemoState {
       const c = a.candidate as SizedCandidate;
       return {
         id: a.id,
+        rationale: reasonOf(c),
         candidateHash: a.candidateHash,
         notional: c.notional,
         ticker: c.ticker,
@@ -386,6 +425,7 @@ export class DemoState {
       fuse,
       pending,
       candidate,
+      proposal,
       evidence,
       gateTrace: this.lastCid ? buildGateTrace(events, this.lastCid) : null,
       lastRun: lastFinished

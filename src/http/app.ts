@@ -8,6 +8,7 @@
 import { Hono, type Context } from "@hono/hono";
 import type { DemoState } from "./state.ts";
 import { runLab } from "../lab/runner.ts";
+import { feedResponse } from "./feed.ts";
 
 /* Cwd-first with module-relative fallback (see src/lab/load.ts for why). */
 /* Lazily memoized: bundled/serverless mode never touches the disk, so
@@ -108,6 +109,18 @@ export function createApp(state: DemoState, opts: {
   // ---- state + audit ------------------------------------------------------
 
   app.get("/api/state", async (c) => c.json(await state.snapshot()));
+
+  // ---- feed (display-only: untrusted headlines, no authority, never 500) --
+
+  app.get("/api/feed", async (c) => {
+    const ticker = c.req.query("ticker");
+    try {
+      return c.json(await feedResponse(state, ticker || undefined));
+    } catch {
+      // The feed degrades; it never becomes a fuse fault.
+      return c.json({ items: [], degraded: true });
+    }
+  });
 
   app.get("/api/audit", async (c) => {
     const cid = c.req.query("cid");

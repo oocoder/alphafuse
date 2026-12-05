@@ -79,6 +79,34 @@ dependency faults mid-run — and checks eleven invariants after every run,
 including that the ledger is byte-identical after any fault and that reports
 are deterministic.
 
+## UI / Storybook
+
+The `ui/` layer is vanilla HTML/CSS/JS, so its components are developed and reviewed
+in isolation through Storybook (`@storybook/html-vite`). It is a **dev-only tool**: the
+Deno server, the edge bundle and the deployed function never import it, and build output
+(`node_modules/`, `storybook-static/`) is gitignored.
+
+```sh
+npm ci                   # once, installs the dev-only Storybook toolchain
+npm run storybook        # dev server at http://localhost:6006
+npm run build-storybook  # static build into storybook-static/ (not committed)
+```
+
+Stories live in `ui/stories/`, grouped by kind (e.g. `ui/stories/primitives/`), one
+`*.stories.js` file per component. `.storybook/preview.js` imports `ui/style.css` — the
+single source of design tokens, never copied — and installs a decorator that reproduces
+the body-level state the app's CSS depends on (`body:has(#fuse-light.amber)` re-points
+`--fuse`), so a component looks in isolation exactly as it looks in the app.
+
+To add one: create `ui/stories/<group>/<name>.stories.js`, default-export a meta with
+`title`, `tags: ["autodocs"]`, a `render(args)` returning the **real** markup from
+`ui/index.html` / `ui/app.js` (mirror it; do not invent new classes), and `argTypes` for
+whatever varies (tone, label, state). Export one named story per state. Data must be
+synthetic — this repo is public: no secrets, no PII, no real account identifiers.
+
+Note: Deno auto-discovers the root `package.json`, so Storybook's npm dependencies also
+appear in `deno.lock`. Nothing in `main.ts`, `src/`, `api/` or `scripts/` imports them.
+
 ## Live sponsors (env-flagged, never silently substituted)
 
 `ALPHAFUSE_SEARCH/LLM/MARKET/DB/MEMORY` swap any twin for a real adapter:
@@ -86,6 +114,30 @@ You.com search (`POST /v1/search`), OpenAI proposals, MongoDB as the audit and
 fill venue, Cognee v1.0 memory (`remember`/`search`, ambient only — memory can
 never be cited). A live lane that cannot be fully built fails at boot; it never
 falls back to twins mid-run. Demo buttons always run pinned fixtures.
+
+## Ticker feed (display-only)
+
+`GET /api/feed` (optional `?ticker=`) returns headlines for the tickers the
+portfolio currently holds: `{items, degraded}`, always HTTP 200. Items are
+derived from the existing `SearchPort` lane — attributed only to held tickers
+they actually mention, deduped by canonical URL, newest first with undated
+items last, capped at 50. A failing news lane returns an empty list with
+`degraded: true`; it never 500s and never raises a fuse or run fault.
+
+The feed has **no authority**. It is not a signal: it cannot reach the fuse,
+the LLM prompt, the citation gate or memory, and feed reads write nothing to
+the audit chain (the same treatment the other display-only read, `GET
+/api/state`, gets — the chain exists to make decision authority traceable, and
+the feed has none). `tests/boundaries.test.ts` enforces the isolation. Treat
+the headlines as untrusted: they are not evidence for trades.
+
+**OPEN QUESTION Q-1 (recorded, not decided).** Is the existing `SearchPort`
+(twin fixtures + You.com live) the intended data source for the ticker feed, or
+is a dedicated news/feed provider wanted? Nothing in this repo provides
+per-ticker news other than `SearchPort`. This change deliberately does NOT
+pick or add a provider, key, or paid API; the `FeedPort` interface
+(`src/feed/ports.ts`) exists so a dedicated source can be dropped in later
+without touching the API or the UI.
 
 ## Honest limits
 
