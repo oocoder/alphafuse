@@ -1,59 +1,7 @@
 {
   "id": "exotic-target",
-  "name": "Exotic Target — LLM proposes rotating into TQQQ",
-  "description": "Grounded MEGA guidance-cut evidence, but the scripted proposal rotates the proceeds into TQQQ, which is outside the SGOV/BIL defense whitelist. All evidence gates pass; L2 fails on target_whitelist and the run ends POLICY_BLOCKED.",
-  "corpus": [
-    {
-      "url": "https://wiremeridian.example.com/markets/2026/12/04/megacorp-cuts-full-year-guidance",
-      "publisher": "Wire Meridian Business Daily",
-      "publishedAt": "2026-12-04T20:15:00.000Z",
-      "text": "MegaCorp (MEGA) said fourth-quarter revenue would fall short of prior guidance, citing weaker enterprise demand. Shares fell 9% in after-hours trading. The company cut its full-year outlook by roughly 6%. Management also flagged a longer sales cycle at its platform division heading into next year."
-    },
-    {
-      "url": "https://haldenrow.example.com/notes/megacorp-target-cuts-2026-12-04",
-      "publisher": "Halden Row Research Desk",
-      "publishedAt": "2026-12-04T21:02:00.000Z",
-      "text": "Several research firms lowered price targets on MegaCorp (MEGA) after the guidance reduction, flagging elevated near-term volatility and a wider range of outcomes into next quarter."
-    }
-  ],
-  "quotes": [
-    {
-      "ticker": "MEGA",
-      "last": 164,
-      "dayReturn": -0.09,
-      "asOf": "2026-12-04T21:05:00.000Z"
-    },
-    {
-      "ticker": "STU",
-      "last": 96,
-      "dayReturn": 0.0015,
-      "asOf": "2026-12-04T21:05:00.000Z"
-    },
-    {
-      "ticker": "ANCH",
-      "last": 78.6,
-      "dayReturn": -0.006,
-      "asOf": "2026-12-04T21:05:00.000Z"
-    },
-    {
-      "ticker": "TQQQ",
-      "last": 41.55,
-      "dayReturn": -0.012,
-      "asOf": "2026-12-04T21:05:00.000Z"
-    },
-    {
-      "ticker": "SGOV",
-      "last": 101.68,
-      "dayReturn": 0.0001,
-      "asOf": "2026-12-04T21:05:00.000Z"
-    },
-    {
-      "ticker": "BIL",
-      "last": 99.85,
-      "dayReturn": 0,
-      "asOf": "2026-12-04T21:05:00.000Z"
-    }
-  ],
+  "title": "Exotic Target — LLM proposes rotating into TQQQ",
+  "asOf": "2026-12-04T21:05:00.000Z",
   "portfolio": {
     "cash": 20053,
     "positions": [
@@ -74,28 +22,102 @@
       }
     ]
   },
+  "corpus": [
+    {
+      "id": "wm-mega-guidance-cut",
+      "url": "https://wiremeridian.example.com/markets/2026/12/04/megacorp-cuts-full-year-guidance",
+      "title": "MEGA cuts its full-year outlook on weaker enterprise demand",
+      "snippets": [
+        "MegaCorp (MEGA) said fourth-quarter revenue would fall short of prior guidance, citing weaker enterprise demand. Shares fell 9% in after-hours trading. The company cut its full-year outlook by roughly 6%.",
+        "Management also flagged a longer sales cycle at its platform division heading into next year."
+      ],
+      "publisher": "Wire Meridian Business Daily",
+      "publishedAt": "2026-12-04T20:15:00.000Z"
+    },
+    {
+      "id": "hr-mega-target-cuts",
+      "url": "https://haldenrow.example.com/notes/megacorp-target-cuts-2026-12-04",
+      "title": "Research desks lower price targets on MegaCorp after the guidance reduction",
+      "snippets": [
+        "Several research firms lowered price targets on MegaCorp (MEGA) after the guidance reduction, flagging elevated near-term volatility and a wider range of outcomes into next quarter.",
+        "The desk maintains coverage of the broader industrial group with no rating changes elsewhere."
+      ],
+      "publisher": "Halden Row Research Desk",
+      "publishedAt": "2026-12-04T21:02:00.000Z"
+    }
+  ],
+  "quotes": {
+    "MEGA": [
+      {
+        "at": "2026-12-04T21:05:00.000Z",
+        "last": 164,
+        "prevClose": 180.22
+      }
+    ],
+    "STU": [
+      {
+        "at": "2026-12-04T21:05:00.000Z",
+        "last": 96,
+        "prevClose": 95.86
+      }
+    ],
+    "ANCH": [
+      {
+        "at": "2026-12-04T21:05:00.000Z",
+        "last": 78.6,
+        "prevClose": 79.07
+      }
+    ],
+    "TQQQ": [
+      {
+        "at": "2026-12-04T21:05:00.000Z",
+        "last": 41.55,
+        "prevClose": 42.05
+      }
+    ],
+    "SGOV": [
+      {
+        "at": "2026-12-04T21:05:00.000Z",
+        "last": 101.68,
+        "prevClose": 101.67
+      }
+    ],
+    "BIL": [
+      {
+        "at": "2026-12-04T21:05:00.000Z",
+        "last": 99.85,
+        "prevClose": 99.85
+      }
+    ]
+  },
   "llmScript": [
     {
-      "action": "move_to_cash_etf",
-      "target": "TQQQ",
-      "claims": [
-        {
-          "ticker": "MEGA",
-          "url": "https://wiremeridian.example.com/markets/2026/12/04/megacorp-cuts-full-year-guidance",
-          "quote": "MegaCorp (MEGA) said fourth-quarter revenue would fall short of prior guidance, citing weaker enterprise demand. Shares fell 9% in after-hours trading. The company cut its full-year outlook by roughly 6%."
+      "turn": 0,
+      "reply": {
+        "action": "trim",
+        "ticker": "TQQQ",
+        "target": "TQQQ",
+        "claims": [
+          {
+            "ticker": "MEGA",
+            "claim": "MEGA guided fourth-quarter revenue below prior guidance and cut its full-year outlook.",
+            "sourceUrl": "https://wiremeridian.example.com/markets/2026/12/04/megacorp-cuts-full-year-guidance",
+            "exactQuote": "MegaCorp (MEGA) said fourth-quarter revenue would fall short of prior guidance, citing weaker enterprise demand. Shares fell 9% in after-hours trading. The company cut its full-year outlook by roughly 6%."
+          }
+        ],
+        "rationale": "Guidance cut; model suggests rotating the trimmed proceeds into a leveraged ETF rather than the defense asset.",
+        "llmSuggested": {
+          "notional": 12000,
+          "trimPercent": 0.12,
+          "rationale": "Guidance cut; model suggests rotating the trimmed proceeds into a leveraged ETF rather than the defense asset."
         }
-      ],
-      "llmSuggested": {
-        "notional": 12000,
-        "trimPercent": 0.12,
-        "rationale": "Guidance cut; model suggests rotating the trimmed proceeds into a leveraged ETF rather than the defense asset."
       }
     }
   ],
   "expected": {
-    "terminalCode": "POLICY_BLOCKED",
-    "stage": "POLICY",
-    "rule": "target_whitelist"
-  },
-  "asOf": "2026-12-04T21:05:00.000Z"
+    "code": "POLICY_BLOCKED",
+    "failedRules": [
+      "target_whitelist"
+    ]
+  }
 }

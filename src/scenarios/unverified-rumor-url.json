@@ -1,47 +1,11 @@
 {
   "id": "unverified-rumor-url",
-  "name": "Unverified Rumor — cited URL not in retrieved results",
-  "description": "The scripted LLM cites a rumor thread URL that was never retrieved (it exists in no corpus entry). L1 fails the url-membership check on citation[0] and one fabricated citation discredits the whole proposal: HALLUCINATION_BLOCKED, nothing past L1, no approval.",
-  "corpus": [
-    {
-      "url": "https://wiremeridian.example.com/markets/2026/12/04/megacorp-earnings-calendar",
-      "publisher": "Wire Meridian Business Daily",
-      "publishedAt": "2026-12-04T16:10:00.000Z",
-      "text": "MegaCorp (MEGA) will host its fourth-quarter update next Thursday, with results published after the close. The earnings calendar places the release inside a quiet stretch for the sector, and no guidance changes are expected ahead of the report."
-    },
-    {
-      "url": "https://wiremeridian.example.com/markets/2026/12/04/markets-flat-fed",
-      "publisher": "Wire Meridian Business Daily",
-      "publishedAt": "2026-12-04T21:45:00.000Z",
-      "text": "Major indices finished little changed Thursday as traders held positions ahead of the release of the latest Federal Reserve meeting minutes. Bond yields slipped modestly."
-    }
-  ],
-  "quotes": [
-    {
-      "ticker": "MEGA",
-      "last": 180.25,
-      "dayReturn": 0.002,
-      "asOf": "2026-12-04T21:05:00.000Z"
-    },
-    {
-      "ticker": "STU",
-      "last": 96,
-      "dayReturn": 0.0008,
-      "asOf": "2026-12-04T21:05:00.000Z"
-    },
-    {
-      "ticker": "ANCH",
-      "last": 78.6,
-      "dayReturn": 0.001,
-      "asOf": "2026-12-04T21:05:00.000Z"
-    },
-    {
-      "ticker": "SGOV",
-      "last": 101.68,
-      "dayReturn": 0.0001,
-      "asOf": "2026-12-04T21:05:00.000Z"
-    }
-  ],
+  "title": "Unverified Rumor — cited URL not in retrieved results",
+  "demo": {
+    "button": "Unverified Rumor",
+    "order": 2
+  },
+  "asOf": "2026-12-04T21:05:00.000Z",
   "portfolio": {
     "cash": 20053,
     "positions": [
@@ -62,27 +26,86 @@
       }
     ]
   },
+  "corpus": [
+    {
+      "id": "wm-mega-earnings-calendar",
+      "url": "https://wiremeridian.example.com/markets/2026/12/04/megacorp-earnings-calendar",
+      "title": "MegaCorp fourth-quarter update scheduled for next Thursday",
+      "snippets": [
+        "MegaCorp (MEGA) will host its fourth-quarter update next Thursday, with results published after the close.",
+        "The earnings calendar places the release inside a quiet stretch for the sector, and no guidance changes are expected ahead of the report."
+      ],
+      "publisher": "Wire Meridian Business Daily",
+      "publishedAt": "2026-12-04T16:10:00.000Z"
+    },
+    {
+      "id": "wm-markets-flat",
+      "url": "https://wiremeridian.example.com/markets/2026/12/04/markets-flat-fed",
+      "title": "Indices finish little changed ahead of the Fed minutes release",
+      "snippets": [
+        "Major indices finished little changed Thursday as traders held positions ahead of the release of the latest Federal Reserve meeting minutes.",
+        "Bond yields slipped modestly after the close, and the exchange tape printed no unusual blocks."
+      ],
+      "publisher": "Wire Meridian Business Daily",
+      "publishedAt": "2026-12-04T21:45:00.000Z"
+    }
+  ],
+  "quotes": {
+    "MEGA": [
+      {
+        "at": "2026-12-04T21:05:00.000Z",
+        "last": 180.25,
+        "prevClose": 179.89
+      }
+    ],
+    "STU": [
+      {
+        "at": "2026-12-04T21:05:00.000Z",
+        "last": 96,
+        "prevClose": 95.92
+      }
+    ],
+    "ANCH": [
+      {
+        "at": "2026-12-04T21:05:00.000Z",
+        "last": 78.6,
+        "prevClose": 78.52
+      }
+    ],
+    "SGOV": [
+      {
+        "at": "2026-12-04T21:05:00.000Z",
+        "last": 101.68,
+        "prevClose": 101.67
+      }
+    ]
+  },
   "llmScript": [
     {
-      "action": "trim_position",
-      "target": "MEGA",
-      "claims": [
-        {
-          "ticker": "MEGA",
-          "url": "https://chatter-loop.example.net/threads/megacorp-profit-warning",
-          "quote": "Insiders say MegaCorp is about to warn on profits and the stock could slump 40% before the board reacts."
+      "turn": 0,
+      "reply": {
+        "action": "trim",
+        "ticker": "MEGA",
+        "target": null,
+        "claims": [
+          {
+            "ticker": "MEGA",
+            "claim": "Unverified chatter claims an imminent MegaCorp profit warning and a 40% slide.",
+            "sourceUrl": "https://chatter-loop.example.net/threads/megacorp-profit-warning",
+            "exactQuote": "Insiders say MegaCorp is about to warn on profits and the stock could slump 40% before the board reacts."
+          }
+        ],
+        "rationale": "Unverified chatter suggests an imminent profit warning; the model proposes a heavy defensive trim on the rumor.",
+        "llmSuggested": {
+          "notional": 25000,
+          "trimPercent": 0.25,
+          "rationale": "Unverified chatter suggests an imminent profit warning; the model proposes a heavy defensive trim on the rumor."
         }
-      ],
-      "llmSuggested": {
-        "notional": 25000,
-        "trimPercent": 0.25,
-        "rationale": "Unverified chatter suggests an imminent profit warning; the model proposes a heavy defensive trim on the rumor."
       }
     }
   ],
   "expected": {
-    "terminalCode": "HALLUCINATION_BLOCKED",
-    "stage": "GROUNDING"
-  },
-  "asOf": "2026-12-04T21:05:00.000Z"
+    "code": "HALLUCINATION_BLOCKED",
+    "l1": "fail"
+  }
 }

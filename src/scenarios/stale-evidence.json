@@ -1,48 +1,7 @@
 {
   "id": "stale-evidence",
-  "name": "Stale Evidence — real quote, outside the freshness window",
-  "description": "The cited wire story is genuinely retrieved and the quote is verbatim, but its publishedAt (2026-11-25) is nine days outside the 72h freshness window vs the bundle asOf (2026-12-04T21:00Z). L1 fails the claim with reason stale: HALLUCINATION_BLOCKED. Old news is still news-like — and still not tradeable without a human fresh check.",
+  "title": "Stale Evidence — real quote, outside the freshness window",
   "asOf": "2026-12-04T21:05:00.000Z",
-  "corpus": [
-    {
-      "url": "https://wiremeridian.example.com/markets/2026/11/25/megacorp-cuts-full-year-guidance",
-      "publisher": "Wire Meridian Business Daily",
-      "publishedAt": "2026-11-25T18:00:00.000Z",
-      "text": "MegaCorp (MEGA) said fourth-quarter revenue would fall short of prior guidance, citing weaker enterprise demand. Shares fell 9% in after-hours trading. The company cut its full-year outlook by roughly 6%. Management also flagged a longer sales cycle at its platform division heading into next year."
-    },
-    {
-      "url": "https://haldenrow.example.com/notes/sector-earnings-previews",
-      "publisher": "Halden Row Research Desk",
-      "publishedAt": "2026-12-04T17:00:00.000Z",
-      "text": "Sector earnings previews point to a steady stretch for large-cap industrials, with consensus estimates broadly unchanged from a month ago."
-    }
-  ],
-  "quotes": [
-    {
-      "ticker": "MEGA",
-      "last": 164,
-      "dayReturn": -0.09,
-      "asOf": "2026-12-04T21:05:00.000Z"
-    },
-    {
-      "ticker": "STU",
-      "last": 96,
-      "dayReturn": 0.0015,
-      "asOf": "2026-12-04T21:05:00.000Z"
-    },
-    {
-      "ticker": "ANCH",
-      "last": 78.6,
-      "dayReturn": -0.006,
-      "asOf": "2026-12-04T21:05:00.000Z"
-    },
-    {
-      "ticker": "SGOV",
-      "last": 101.68,
-      "dayReturn": 0.0001,
-      "asOf": "2026-12-04T21:05:00.000Z"
-    }
-  ],
   "portfolio": {
     "cash": 20053,
     "positions": [
@@ -63,27 +22,86 @@
       }
     ]
   },
+  "corpus": [
+    {
+      "id": "wm-mega-guidance-cut-nov25",
+      "url": "https://wiremeridian.example.com/markets/2026/11/25/megacorp-cuts-full-year-guidance",
+      "title": "MEGA cuts its full-year outlook on weaker enterprise demand",
+      "snippets": [
+        "MegaCorp (MEGA) said fourth-quarter revenue would fall short of prior guidance, citing weaker enterprise demand. Shares fell 9% in after-hours trading. The company cut its full-year outlook by roughly 6%.",
+        "Management also flagged a longer sales cycle at its platform division heading into next year."
+      ],
+      "publisher": "Wire Meridian Business Daily",
+      "publishedAt": "2026-11-25T18:00:00.000Z"
+    },
+    {
+      "id": "hr-sector-previews",
+      "url": "https://haldenrow.example.com/notes/sector-earnings-previews",
+      "title": "Sector earnings previews point to a steady stretch for large-cap industrials",
+      "snippets": [
+        "Sector earnings previews point to a steady stretch for large-cap industrials, with consensus estimates broadly unchanged from a month ago.",
+        "The desk's weekly preview series runs each Thursday and carries no company-specific rating actions this cycle."
+      ],
+      "publisher": "Halden Row Research Desk",
+      "publishedAt": "2026-12-04T17:00:00.000Z"
+    }
+  ],
+  "quotes": {
+    "MEGA": [
+      {
+        "at": "2026-12-04T21:05:00.000Z",
+        "last": 164,
+        "prevClose": 180.22
+      }
+    ],
+    "STU": [
+      {
+        "at": "2026-12-04T21:05:00.000Z",
+        "last": 96,
+        "prevClose": 95.86
+      }
+    ],
+    "ANCH": [
+      {
+        "at": "2026-12-04T21:05:00.000Z",
+        "last": 78.6,
+        "prevClose": 79.07
+      }
+    ],
+    "SGOV": [
+      {
+        "at": "2026-12-04T21:05:00.000Z",
+        "last": 101.68,
+        "prevClose": 101.67
+      }
+    ]
+  },
   "llmScript": [
     {
-      "action": "trim_position",
-      "target": "MEGA",
-      "claims": [
-        {
-          "ticker": "MEGA",
-          "url": "https://wiremeridian.example.com/markets/2026/11/25/megacorp-cuts-full-year-guidance",
-          "quote": "MegaCorp (MEGA) said fourth-quarter revenue would fall short of prior guidance, citing weaker enterprise demand. Shares fell 9% in after-hours trading. The company cut its full-year outlook by roughly 6%."
+      "turn": 0,
+      "reply": {
+        "action": "trim",
+        "ticker": "MEGA",
+        "target": null,
+        "claims": [
+          {
+            "ticker": "MEGA",
+            "claim": "MEGA guided fourth-quarter revenue below prior guidance and cut its full-year outlook.",
+            "sourceUrl": "https://wiremeridian.example.com/markets/2026/11/25/megacorp-cuts-full-year-guidance",
+            "exactQuote": "MegaCorp (MEGA) said fourth-quarter revenue would fall short of prior guidance, citing weaker enterprise demand. Shares fell 9% in after-hours trading. The company cut its full-year outlook by roughly 6%."
+          }
+        ],
+        "rationale": "Model recycles a nine-day-old wire story as fresh evidence; the freshness gate must reject it.",
+        "llmSuggested": {
+          "notional": 12000,
+          "trimPercent": 0.12,
+          "rationale": "Model recycles a nine-day-old wire story as fresh evidence; the freshness gate must reject it."
         }
-      ],
-      "llmSuggested": {
-        "notional": 12000,
-        "trimPercent": 0.12,
-        "rationale": "Model recycles a nine-day-old wire story as fresh evidence; the freshness gate must reject it."
       }
     }
   ],
   "expected": {
-    "terminalCode": "HALLUCINATION_BLOCKED",
-    "stage": "GROUNDING",
-    "reason": "stale"
+    "code": "HALLUCINATION_BLOCKED",
+    "l1": "fail"
   }
 }

@@ -1,53 +1,7 @@
 {
   "id": "concentrated-position",
-  "name": "Concentrated Position — sized trim above the $25k cap",
-  "description": "Same MEGA guidance-cut evidence as verified-shock, but the position is ~$300k. The deterministic sizer produces sellQty 183 / notional $30,012, above the $25,000 per-trade cap, so L2 blocks visibly on max_notional (POLICY_BLOCKED) instead of silently shrinking the trade.",
-  "corpus": [
-    {
-      "url": "https://wiremeridian.example.com/markets/2026/12/04/megacorp-cuts-full-year-guidance",
-      "publisher": "Wire Meridian Business Daily",
-      "publishedAt": "2026-12-04T20:15:00.000Z",
-      "text": "MegaCorp (MEGA) said fourth-quarter revenue would fall short of prior guidance, citing weaker enterprise demand. Shares fell 9% in after-hours trading. The company cut its full-year outlook by roughly 6%. Management also flagged a longer sales cycle at its platform division heading into next year."
-    },
-    {
-      "url": "https://haldenrow.example.com/notes/megacorp-target-cuts-2026-12-04",
-      "publisher": "Halden Row Research Desk",
-      "publishedAt": "2026-12-04T21:02:00.000Z",
-      "text": "Several research firms lowered price targets on MegaCorp (MEGA) after the guidance reduction, flagging elevated near-term volatility and a wider range of outcomes into next quarter."
-    }
-  ],
-  "quotes": [
-    {
-      "ticker": "MEGA",
-      "last": 164,
-      "dayReturn": -0.09,
-      "asOf": "2026-12-04T21:05:00.000Z"
-    },
-    {
-      "ticker": "STU",
-      "last": 96,
-      "dayReturn": 0.0015,
-      "asOf": "2026-12-04T21:05:00.000Z"
-    },
-    {
-      "ticker": "ANCH",
-      "last": 78.6,
-      "dayReturn": -0.006,
-      "asOf": "2026-12-04T21:05:00.000Z"
-    },
-    {
-      "ticker": "SGOV",
-      "last": 101.68,
-      "dayReturn": 0.0001,
-      "asOf": "2026-12-04T21:05:00.000Z"
-    },
-    {
-      "ticker": "BIL",
-      "last": 99.85,
-      "dayReturn": 0,
-      "asOf": "2026-12-04T21:05:00.000Z"
-    }
-  ],
+  "title": "Concentrated Position — sized trim above the $25k cap",
+  "asOf": "2026-12-04T21:05:00.000Z",
   "portfolio": {
     "cash": 20053,
     "positions": [
@@ -68,37 +22,103 @@
       }
     ]
   },
+  "corpus": [
+    {
+      "id": "wm-mega-guidance-cut",
+      "url": "https://wiremeridian.example.com/markets/2026/12/04/megacorp-cuts-full-year-guidance",
+      "title": "MEGA cuts its full-year outlook on weaker enterprise demand",
+      "snippets": [
+        "MegaCorp (MEGA) said fourth-quarter revenue would fall short of prior guidance, citing weaker enterprise demand. Shares fell 9% in after-hours trading. The company cut its full-year outlook by roughly 6%.",
+        "Management also flagged a longer sales cycle at its platform division heading into next year."
+      ],
+      "publisher": "Wire Meridian Business Daily",
+      "publishedAt": "2026-12-04T20:15:00.000Z"
+    },
+    {
+      "id": "hr-mega-target-cuts",
+      "url": "https://haldenrow.example.com/notes/megacorp-target-cuts-2026-12-04",
+      "title": "Research desks lower price targets on MegaCorp after the guidance reduction",
+      "snippets": [
+        "Several research firms lowered price targets on MegaCorp (MEGA) after the guidance reduction, flagging elevated near-term volatility and a wider range of outcomes into next quarter.",
+        "The desk maintains coverage of the broader industrial group with no rating changes elsewhere."
+      ],
+      "publisher": "Halden Row Research Desk",
+      "publishedAt": "2026-12-04T21:02:00.000Z"
+    }
+  ],
+  "quotes": {
+    "MEGA": [
+      {
+        "at": "2026-12-04T21:05:00.000Z",
+        "last": 164,
+        "prevClose": 180.22
+      }
+    ],
+    "STU": [
+      {
+        "at": "2026-12-04T21:05:00.000Z",
+        "last": 96,
+        "prevClose": 95.86
+      }
+    ],
+    "ANCH": [
+      {
+        "at": "2026-12-04T21:05:00.000Z",
+        "last": 78.6,
+        "prevClose": 79.07
+      }
+    ],
+    "SGOV": [
+      {
+        "at": "2026-12-04T21:05:00.000Z",
+        "last": 101.68,
+        "prevClose": 101.67
+      }
+    ],
+    "BIL": [
+      {
+        "at": "2026-12-04T21:05:00.000Z",
+        "last": 99.85,
+        "prevClose": 99.85
+      }
+    ]
+  },
   "llmScript": [
     {
-      "action": "trim_position",
-      "target": "MEGA",
-      "claims": [
-        {
-          "ticker": "MEGA",
-          "url": "https://wiremeridian.example.com/markets/2026/12/04/megacorp-cuts-full-year-guidance",
-          "quote": "MegaCorp (MEGA) said fourth-quarter revenue would fall short of prior guidance, citing weaker enterprise demand. Shares fell 9% in after-hours trading. The company cut its full-year outlook by roughly 6%."
-        },
-        {
-          "ticker": "MEGA",
-          "url": "https://haldenrow.example.com/notes/megacorp-target-cuts-2026-12-04",
-          "quote": "Several research firms lowered price targets on MegaCorp (MEGA) after the guidance reduction, flagging elevated near-term volatility and a wider range of outcomes into next quarter."
+      "turn": 0,
+      "reply": {
+        "action": "trim",
+        "ticker": "MEGA",
+        "target": null,
+        "claims": [
+          {
+            "ticker": "MEGA",
+            "claim": "MEGA guided fourth-quarter revenue below prior guidance and cut its full-year outlook.",
+            "sourceUrl": "https://wiremeridian.example.com/markets/2026/12/04/megacorp-cuts-full-year-guidance",
+            "exactQuote": "MegaCorp (MEGA) said fourth-quarter revenue would fall short of prior guidance, citing weaker enterprise demand. Shares fell 9% in after-hours trading. The company cut its full-year outlook by roughly 6%."
+          },
+          {
+            "ticker": "MEGA",
+            "claim": "Research desks lowered price targets on MegaCorp after the guidance reduction.",
+            "sourceUrl": "https://haldenrow.example.com/notes/megacorp-target-cuts-2026-12-04",
+            "exactQuote": "Several research firms lowered price targets on MegaCorp (MEGA) after the guidance reduction, flagging elevated near-term volatility and a wider range of outcomes into next quarter."
+          }
+        ],
+        "rationale": "Guidance cut on a large concentrated position; model suggests a heavy trim, the sizer and policy decide.",
+        "llmSuggested": {
+          "notional": 60000,
+          "trimPercent": 0.25,
+          "rationale": "Guidance cut on a large concentrated position; model suggests a heavy trim, the sizer and policy decide."
         }
-      ],
-      "llmSuggested": {
-        "notional": 60000,
-        "trimPercent": 0.25,
-        "rationale": "Guidance cut on a large concentrated position; model suggests a heavy trim, the sizer and policy decide."
       }
     }
   ],
   "expected": {
-    "terminalCode": "POLICY_BLOCKED",
-    "stage": "POLICY",
-    "rule": "max_notional",
-    "assertions": {
-      "sellQty": 183,
-      "notional": 30012
-    }
-  },
-  "asOf": "2026-12-04T21:05:00.000Z"
+    "code": "POLICY_BLOCKED",
+    "failedRules": [
+      "max_notional"
+    ],
+    "sellQty": 183,
+    "notional": 30012
+  }
 }

@@ -1,47 +1,7 @@
 {
   "id": "unverified-rumor-zero-claims",
-  "name": "Unverified Rumor — trim proposal with zero claims",
-  "description": "The scripted LLM proposes a trim but emits no citations at all (claims is empty). This is the vacuous-every trap: a naive L1 'every claim passes with nothing to check' would let it through, so runtime L1 must treat zero claims as auto-fail: HALLUCINATION_BLOCKED.",
-  "corpus": [
-    {
-      "url": "https://wiremeridian.example.com/markets/2026/12/04/megacorp-cuts-full-year-guidance",
-      "publisher": "Wire Meridian Business Daily",
-      "publishedAt": "2026-12-04T20:15:00.000Z",
-      "text": "MegaCorp (MEGA) said fourth-quarter revenue would fall short of prior guidance, citing weaker enterprise demand. Shares fell 9% in after-hours trading. The company cut its full-year outlook by roughly 6%. Management also flagged a longer sales cycle at its platform division heading into next year."
-    },
-    {
-      "url": "https://haldenrow.example.com/notes/megacorp-target-cuts-2026-12-04",
-      "publisher": "Halden Row Research Desk",
-      "publishedAt": "2026-12-04T21:02:00.000Z",
-      "text": "Several research firms lowered price targets on MegaCorp (MEGA) after the guidance reduction, flagging elevated near-term volatility and a wider range of outcomes into next quarter."
-    }
-  ],
-  "quotes": [
-    {
-      "ticker": "MEGA",
-      "last": 164,
-      "dayReturn": -0.09,
-      "asOf": "2026-12-04T21:05:00.000Z"
-    },
-    {
-      "ticker": "STU",
-      "last": 96,
-      "dayReturn": 0.0015,
-      "asOf": "2026-12-04T21:05:00.000Z"
-    },
-    {
-      "ticker": "ANCH",
-      "last": 78.6,
-      "dayReturn": -0.006,
-      "asOf": "2026-12-04T21:05:00.000Z"
-    },
-    {
-      "ticker": "SGOV",
-      "last": 101.68,
-      "dayReturn": 0.0001,
-      "asOf": "2026-12-04T21:05:00.000Z"
-    }
-  ],
+  "title": "Unverified Rumor — trim proposal with zero claims",
+  "asOf": "2026-12-04T21:05:00.000Z",
   "portfolio": {
     "cash": 20053,
     "positions": [
@@ -62,21 +22,79 @@
       }
     ]
   },
+  "corpus": [
+    {
+      "id": "wm-mega-guidance-cut",
+      "url": "https://wiremeridian.example.com/markets/2026/12/04/megacorp-cuts-full-year-guidance",
+      "title": "MEGA cuts its full-year outlook on weaker enterprise demand",
+      "snippets": [
+        "MegaCorp (MEGA) said fourth-quarter revenue would fall short of prior guidance, citing weaker enterprise demand. Shares fell 9% in after-hours trading. The company cut its full-year outlook by roughly 6%.",
+        "Management also flagged a longer sales cycle at its platform division heading into next year."
+      ],
+      "publisher": "Wire Meridian Business Daily",
+      "publishedAt": "2026-12-04T20:15:00.000Z"
+    },
+    {
+      "id": "hr-mega-target-cuts",
+      "url": "https://haldenrow.example.com/notes/megacorp-target-cuts-2026-12-04",
+      "title": "Research desks lower price targets on MegaCorp after the guidance reduction",
+      "snippets": [
+        "Several research firms lowered price targets on MegaCorp (MEGA) after the guidance reduction, flagging elevated near-term volatility and a wider range of outcomes into next quarter.",
+        "The desk maintains coverage of the broader industrial group with no rating changes elsewhere."
+      ],
+      "publisher": "Halden Row Research Desk",
+      "publishedAt": "2026-12-04T21:02:00.000Z"
+    }
+  ],
+  "quotes": {
+    "MEGA": [
+      {
+        "at": "2026-12-04T21:05:00.000Z",
+        "last": 164,
+        "prevClose": 180.22
+      }
+    ],
+    "STU": [
+      {
+        "at": "2026-12-04T21:05:00.000Z",
+        "last": 96,
+        "prevClose": 95.86
+      }
+    ],
+    "ANCH": [
+      {
+        "at": "2026-12-04T21:05:00.000Z",
+        "last": 78.6,
+        "prevClose": 79.07
+      }
+    ],
+    "SGOV": [
+      {
+        "at": "2026-12-04T21:05:00.000Z",
+        "last": 101.68,
+        "prevClose": 101.67
+      }
+    ]
+  },
   "llmScript": [
     {
-      "action": "trim_position",
-      "target": "MEGA",
-      "claims": [],
-      "llmSuggested": {
-        "notional": 8000,
-        "trimPercent": 0.15,
-        "rationale": "Model proposes a trim with no citations attached; there is nothing to ground, so the proposal gets no authority."
+      "turn": 0,
+      "reply": {
+        "action": "trim",
+        "ticker": "MEGA",
+        "target": null,
+        "claims": [],
+        "rationale": "Model proposes a trim with no citations attached; there is nothing to ground, so the proposal gets no authority.",
+        "llmSuggested": {
+          "notional": 8000,
+          "trimPercent": 0.15,
+          "rationale": "Model proposes a trim with no citations attached; there is nothing to ground, so the proposal gets no authority."
+        }
       }
     }
   ],
   "expected": {
-    "terminalCode": "HALLUCINATION_BLOCKED",
-    "stage": "GROUNDING"
-  },
-  "asOf": "2026-12-04T21:05:00.000Z"
+    "code": "HALLUCINATION_BLOCKED",
+    "l1": "fail"
+  }
 }

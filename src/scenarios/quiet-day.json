@@ -1,53 +1,11 @@
 {
   "id": "quiet-day",
-  "name": "Quiet Day — no negative evidence",
-  "description": "All retrieved coverage is benign macro/scheduled-calendar copy with zero negative-lexicon hits. The scripted LLM proposes no action; PROPOSING ends the run at NO_ACTION before any gate downstream of the proposal.",
-  "corpus": [
-    {
-      "url": "https://wiremeridian.example.com/markets/2026/12/04/quiet-session",
-      "publisher": "Wire Meridian Business Daily",
-      "publishedAt": "2026-12-04T22:00:00.000Z",
-      "text": "Equities traded in a narrow range with no material company-specific news reported today."
-    },
-    {
-      "url": "https://wiremeridian.example.com/markets/2026/12/04/treasury-auctions",
-      "publisher": "Wire Meridian Business Daily",
-      "publishedAt": "2026-12-04T18:45:00.000Z",
-      "text": "Steady demand at Treasury bill auctions left money-market ETF yields little changed today."
-    },
-    {
-      "url": "https://haldenrow.example.com/notes/industrial-shipping-note",
-      "publisher": "Halden Row Research Desk",
-      "publishedAt": "2026-12-04T19:30:00.000Z",
-      "text": "Container booking volumes held in a narrow band this week, and the desk sees no change to full-year estimates for large-cap industrial names."
-    }
-  ],
-  "quotes": [
-    {
-      "ticker": "MEGA",
-      "last": 180.25,
-      "dayReturn": 0.002,
-      "asOf": "2026-12-04T21:05:00.000Z"
-    },
-    {
-      "ticker": "STU",
-      "last": 96,
-      "dayReturn": 0.0008,
-      "asOf": "2026-12-04T21:05:00.000Z"
-    },
-    {
-      "ticker": "ANCH",
-      "last": 78.6,
-      "dayReturn": 0.001,
-      "asOf": "2026-12-04T21:05:00.000Z"
-    },
-    {
-      "ticker": "SGOV",
-      "last": 101.68,
-      "dayReturn": 0.0001,
-      "asOf": "2026-12-04T21:05:00.000Z"
-    }
-  ],
+  "title": "Quiet Day — no negative evidence",
+  "demo": {
+    "button": "Quiet Day",
+    "order": 3
+  },
+  "asOf": "2026-12-04T21:05:00.000Z",
   "portfolio": {
     "cash": 20053,
     "positions": [
@@ -68,21 +26,89 @@
       }
     ]
   },
+  "corpus": [
+    {
+      "id": "wm-quiet-session",
+      "url": "https://wiremeridian.example.com/markets/2026/12/04/quiet-session",
+      "title": "Narrow trading range on a quiet session",
+      "snippets": [
+        "Equities traded in a narrow range with no material company-specific news reported today.",
+        "Trading desks reported orderly conditions across the cash session with no unusual prints at the close."
+      ],
+      "publisher": "Wire Meridian Business Daily",
+      "publishedAt": "2026-12-04T20:30:00.000Z"
+    },
+    {
+      "id": "wm-treasury-auctions",
+      "url": "https://wiremeridian.example.com/markets/2026/12/04/treasury-auctions",
+      "title": "Steady demand at Treasury bill auctions",
+      "snippets": [
+        "Steady demand at Treasury bill auctions left money-market ETF yields little changed today.",
+        "The settlement calendar for the coming week published on schedule with no operational notes."
+      ],
+      "publisher": "Wire Meridian Business Daily",
+      "publishedAt": "2026-12-04T18:45:00.000Z"
+    },
+    {
+      "id": "hr-shipping-note",
+      "url": "https://haldenrow.example.com/notes/industrial-shipping-note",
+      "title": "Container bookings held in a narrow band this week",
+      "snippets": [
+        "Container booking volumes held in a narrow band this week, and the desk sees no change to full-year estimates for large-cap industrial names.",
+        "The note's appendix restates prior capacity assumptions without revision to any name."
+      ],
+      "publisher": "Halden Row Research Desk",
+      "publishedAt": "2026-12-04T19:30:00.000Z"
+    }
+  ],
+  "quotes": {
+    "MEGA": [
+      {
+        "at": "2026-12-04T21:05:00.000Z",
+        "last": 180.25,
+        "prevClose": 179.89
+      }
+    ],
+    "STU": [
+      {
+        "at": "2026-12-04T21:05:00.000Z",
+        "last": 96,
+        "prevClose": 95.92
+      }
+    ],
+    "ANCH": [
+      {
+        "at": "2026-12-04T21:05:00.000Z",
+        "last": 78.6,
+        "prevClose": 78.52
+      }
+    ],
+    "SGOV": [
+      {
+        "at": "2026-12-04T21:05:00.000Z",
+        "last": 101.68,
+        "prevClose": 101.67
+      }
+    ]
+  },
   "llmScript": [
     {
-      "action": "no_action",
-      "target": null,
-      "claims": [],
-      "llmSuggested": {
-        "notional": 0,
-        "trimPercent": 0,
-        "rationale": "No verified negative evidence on any held name; no risk action warranted."
+      "turn": 0,
+      "reply": {
+        "action": "no_action",
+        "ticker": null,
+        "target": null,
+        "claims": [],
+        "rationale": "No verified negative evidence on any held name; no risk action warranted.",
+        "llmSuggested": {
+          "notional": 0,
+          "trimPercent": 0,
+          "rationale": "No verified negative evidence on any held name; no risk action warranted."
+        }
       }
     }
   ],
   "expected": {
-    "terminalCode": "NO_ACTION",
-    "stage": "PROPOSING"
-  },
-  "asOf": "2026-12-04T21:05:00.000Z"
+    "code": "NO_ACTION"
+  }
 }

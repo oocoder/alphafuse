@@ -1,0 +1,30 @@
+{
+  "id": "live-seed",
+  "title": "Live Lane Seed — real-ticker paper portfolio",
+  "asOf": "2026-12-05T14:00:00.000Z",
+  "portfolio": {
+    "cash": 15000,
+    "positions": [
+      {
+        "ticker": "AAPL",
+        "qty": 40,
+        "avgPrice": 187.5
+      },
+      {
+        "ticker": "MSFT",
+        "qty": 25,
+        "avgPrice": 415.2
+      },
+      {
+        "ticker": "NVDA",
+        "qty": 60,
+        "avgPrice": 118.4
+      }
+    ]
+  },
+  "corpus": [],
+  "quotes": {},
+  "expected": {
+    "code": "NO_ACTION"
+  }
+}
