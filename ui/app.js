@@ -10,7 +10,7 @@ let state = null; // latest /api/state snapshot
 let runBusy = false;
 let decisionBusy = false;
 let labBusy = false;
-let auditCidFilter = null;
+const auditKinds = new Set(); // empty = show every kind; filtering is client-side only
 let toastTimer = null;
 
 /* ---------------- fetch helper ---------------- */
@@ -67,7 +67,13 @@ function renderShell() {
   renderPortfolio();
   renderFills();
   renderPending();
-  renderAudit(state.auditTail || [], auditCidFilter);
+  renderAudit(state.auditTail || []);
+}
+
+/* Middle-truncate for display only — the full value stays in title + copy button. */
+function middleTruncate(value, head = 10, tail = 6) {
+  const s = String(value || "");
+  return s.length <= head + tail + 1 ? s : s.slice(0, head) + "…" + s.slice(-tail);
 }
 
 function renderBadges() {
@@ -92,8 +98,20 @@ function renderFuse(color) {
 function renderPortfolio() {
   const p = state.portfolio || { positions: [] };
   $("pf-version").textContent = "v" + p.version;
-  $("positions").innerHTML = (p.positions || []).map((pos) => {
+  // first snapshot has landed: drop the pre-data skeleton
+  $("pf-panel").setAttribute("aria-busy", "false");
+  $("pf-loading").classList.add("hidden");
+  const positions = p.positions || [];
+  if (positions.length === 0) {
+    $("positions").innerHTML =
+      '<tr><td colspan="5"><div class="empty-state">no open positions — this session starts flat</div></td></tr>';
+    $("cash").textContent = money(p.cash);
+    return;
+  }
+  $("positions").innerHTML = positions.map((pos) => {
     const dayCls = pos.dayReturn === null ? "" : (pos.dayReturn < 0 ? "day-pos" : "day-neg");
+    // glyph carries the direction when colour cannot (AC-3)
+    const glyph = pos.dayReturn === null ? "" : `<span class="day-glyph" aria-hidden="true">${pos.dayReturn < 0 ? "▼" : "▲"}</span> `;
     const last = pos.last === null ? "—" : pos.last.toFixed(2);
     const day = pos.dayReturn === null ? "—" : (pos.dayReturn * 100).toFixed(2) + "%";
     const w = (pos.weight * 100).toFixed(1);
@@ -101,7 +119,7 @@ function renderPortfolio() {
       <td><b>${pos.ticker}</b></td>
       <td>${pos.qty}</td>
       <td>${last}</td>
-      <td class="${dayCls}">${day}</td>
+      <td class="${dayCls}">${glyph}${day}</td>
       <td class="w-bar"><span class="w-track"><span class="w-fill" style="width:${Math.min(100, w)}%"></span></span> ${w}%</td>
     </tr>`;
   }).join("");
@@ -110,33 +128,39 @@ function renderPortfolio() {
 
 function renderFills() {
   const fills = state.fills || [];
-  $("fills").innerHTML = fills.length === 0 ? "no trade fills yet" : fills.map((f) => {
-    const legs = f.legs.map((l) =>
-      `<span class="leg ${l.side}">${l.side.toUpperCase()} ${l.qty} ${l.ticker}</span>`).join("");
-    return `<div class="fill-row"><span class="muted mono">run ${f.correlationId.split("_")[2] || ""}</span>${legs}
+  $("fills").innerHTML = fills.length === 0
+    ? '<div class="empty-state">no trade fills yet — fills appear here the moment a gate lets one through</div>'
+    : fills.map((f) => {
+      const legs = f.legs.map((l) =>
+        `<span class="leg ${l.side}">${l.side.toUpperCase()} ${l.qty} ${l.ticker}</span>`).join("");
+      return `<div class="fill-row"><span class="muted mono">run ${f.correlationId.split("_")[2] || ""}</span>${legs}
       <span class="muted">cash ${money(f.cashDelta)}</span></div>`;
-  }).join("");
+    }).join("");
 }
 
 function renderPending() {
   const wrap = $("pending");
   const pending = state.pending || [];
   if (pending.length === 0) {
-    wrap.innerHTML = '<div class="muted">none</div>';
+    wrap.innerHTML = '<div class="empty-state">no pending approvals — nothing is waiting on a human</div>';
     return;
   }
   wrap.innerHTML = pending.map((a) => {
-    const short = (a.candidateHash || "").slice(0, 8);
-    return `<div class="pending-card" data-id="${a.id}" data-hash="${a.candidateHash}">
-      <div class="head"><span class="pid">${a.id}</span><span class="hash">${short}…</span></div>
+    const full = a.candidateHash || "";
+    const short = middleTruncate(full, 8, 4);
+    return `<div class="pending-card" data-id="${a.id}" data-hash="${full}">
+      <div class="head"><span class="pid">${a.id}</span><span class="hash" title="${escapeHtml(full)}">${escapeHtml(short)}</span></div>
       <div class="desc">trim <b class="mono">${a.ticker}</b> → <b class="mono">${a.target}</b>
         <span class="muted">(portfolio v${a.portfolioVersion})</span></div>
       <div class="notional">${money(a.notional)}</div>
       <div class="pending-actions">
-        <button class="btn approve" data-action="approve">APPROVE</button>
-        <button class="btn reject" data-action="reject">REJECT</button>
+        <button class="btn approve" data-action="approve"
+          aria-label="approve ${escapeHtml(a.id)} — ${escapeHtml(money(a.notional))}">APPROVE</button>
+        <button class="btn reject" data-action="reject"
+          aria-label="reject ${escapeHtml(a.id)} — ${escapeHtml(money(a.notional))}">REJECT</button>
       </div>
-      <div class="pending-note">approval is a CAS state transition — approval must echo <span class="mono">${short}…</span></div>
+      <div class="pending-note">approval is a CAS state transition — approval must echo
+        <span class="mono" title="${escapeHtml(full)}">${escapeHtml(short)}</span></div>
     </div>`;
   }).join("");
   for (const btn of wrap.querySelectorAll("button")) {
@@ -157,36 +181,70 @@ function enablePendingButtons() {
 
 const CODE_TONE = (code) => TERMINAL_TONE[code] || "dim";
 
-function renderAudit(events, filterCid) {
+/* The tail is filtered in memory over the snapshot already held — no round trip. */
+function renderAudit(events) {
+  renderAuditChips(events);
   const wrap = $("audit");
-  const filterBox = $("audit-filter");
-  if (filterCid) {
-    filterBox.classList.remove("hidden");
-    filterBox.innerHTML = `filtering cid <b>${filterCid}</b><button id="audit-clear">clear</button>`;
-    $("audit-clear").addEventListener("click", () => {
-      auditCidFilter = null;
-      renderAudit(state.auditTail || [], null);
-    });
-  } else filterBox.classList.add("hidden");
-  wrap.innerHTML = events.length === 0 ? '<div class="muted">no events yet</div>' : events.map((e) => {
+  const shown = auditKinds.size === 0 ? events : events.filter((e) => auditKinds.has(e.kind));
+  if (shown.length === 0) {
+    wrap.innerHTML = events.length === 0
+      ? '<div class="empty-state">no events yet — run a scenario and every gate decision lands here, hash-chained</div>'
+      : '<div class="empty-state">no events of the selected kinds — clear a filter chip to see the rest</div>';
+    return;
+  }
+  wrap.innerHTML = shown.map((e) => {
     const tone = e.code ? CODE_TONE(e.code) : null;
-    return `<div class="audit-row" data-cid="${e.cid}">
-      <span class="seq mono">${e.seq}</span>
-      <span><span class="kind">${e.kind}</span> <span class="cid">${e.cid}</span></span>
-      ${e.code ? `<span class="code ${tone}">${e.code}</span>` : ""}
+    const cid = String(e.cid || "");
+    return `<div class="audit-row">
+      <span class="seq mono">${escapeHtml(String(e.seq))}</span>
+      <span class="kind">${escapeHtml(e.kind)}</span>
+      <span class="cid" title="${escapeHtml(cid)}">${escapeHtml(middleTruncate(cid))}</span>
+      <button class="copy-btn" type="button" data-copy="${escapeHtml(cid)}"
+        aria-label="copy full correlation id ${escapeHtml(cid)}" title="${escapeHtml(cid)}">copy</button>
+      ${e.code ? `<span class="code ${tone}">${escapeHtml(e.code)}</span>` : ""}
     </div>`;
   }).join("");
-  for (const row of wrap.querySelectorAll(".audit-row")) {
-    row.addEventListener("click", () => filterAudit(row.dataset.cid));
+  for (const btn of wrap.querySelectorAll(".copy-btn")) {
+    btn.addEventListener("click", () => copyText(btn.dataset.copy));
   }
 }
 
-async function filterAudit(cid) {
-  const { json } = await api("/api/audit?cid=" + encodeURIComponent(cid));
-  const events = (json && json.events) || [];
-  if (events.length === 0) return toast("no events for that cid", "amber");
-  auditCidFilter = cid;
-  renderAudit(events, cid);
+function renderAuditChips(events) {
+  const box = $("audit-chips");
+  const kinds = [...new Set(events.map((e) => e.kind))];
+  if (kinds.length === 0) {
+    box.classList.add("hidden");
+    box.innerHTML = "";
+    return;
+  }
+  for (const k of [...auditKinds]) if (!kinds.includes(k)) auditKinds.delete(k);
+  box.classList.remove("hidden");
+  box.innerHTML = `<button class="audit-chip" type="button" data-all="1"
+      aria-pressed="${auditKinds.size === 0}">ALL</button>` +
+    kinds.map((k) => `<button class="audit-chip" type="button" data-kind="${escapeHtml(k)}"
+      aria-pressed="${auditKinds.has(k)}">${escapeHtml(k)}</button>`).join("");
+  for (const chip of box.querySelectorAll(".audit-chip")) {
+    chip.addEventListener("click", () => {
+      if (chip.dataset.all) auditKinds.clear();
+      else if (auditKinds.has(chip.dataset.kind)) auditKinds.delete(chip.dataset.kind);
+      else auditKinds.add(chip.dataset.kind);
+      renderAudit(events);
+    });
+  }
+}
+
+function copyText(text) {
+  const done = () => toast("full hash copied to the clipboard");
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done, () => toast("clipboard blocked by the browser", "amber"));
+    return;
+  }
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand("copy"); done(); } catch { toast("clipboard unavailable", "amber"); }
+  ta.remove();
 }
 
 /* ---------------- run stage ---------------- */
@@ -485,7 +543,7 @@ async function resetSession() {
   if (runBusy || decisionBusy) return;
   const { json } = await api("/api/reset", { method: "POST" });
   state = json.state;
-  auditCidFilter = null;
+  auditKinds.clear();
   resetStage();
   $("stage-title").textContent = "Run stage";
   renderShell();
