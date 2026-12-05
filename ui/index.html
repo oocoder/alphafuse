@@ -62,16 +62,17 @@
 
   <!-- CENTER: run stage -->
   <section class="col center">
+    <!-- verdict first, then why (gates), then the evidence -->
+    <div id="terminal" class="terminal hidden" role="status" aria-live="polite"></div>
     <div class="stage-head">
       <h2 id="stage-title">Run stage</h2>
-      <div id="chips" class="chips">
-        <div class="chip" id="chip-L1"><b>L1</b><span>citation</span></div>
-        <div class="chip" id="chip-L2"><b>L2</b><span>policy</span></div>
-        <div class="chip" id="chip-L3"><b>L3</b><span>routing</span></div>
-        <div class="chip" id="chip-L4"><b>L4</b><span>audit</span></div>
+      <div id="chips" class="chips" role="status" aria-live="polite" aria-label="gate sequence L1 to L4">
+        <div class="chip" id="chip-L1" aria-label="L1 citation: pending"><b>L1</b><span>citation</span></div>
+        <div class="chip" id="chip-L2" aria-label="L2 policy: pending"><b>L2</b><span>policy</span></div>
+        <div class="chip" id="chip-L3" aria-label="L3 routing: pending"><b>L3</b><span>routing</span></div>
+        <div class="chip" id="chip-L4" aria-label="L4 audit: pending"><b>L4</b><span>audit</span></div>
       </div>
     </div>
-    <div id="terminal" class="terminal hidden"></div>
     <div id="stage" class="stage">
       <div class="stage-empty">Press a demo button. Every gate is deterministic code — the model only proposes.</div>
     </div>
