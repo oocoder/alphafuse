@@ -78,34 +78,33 @@ concerns. Every transition appends an audit event before the next stage starts.
 ## Status
 
 - Submitted and live: form filed (working project URL points at the Vercel
-  deploy), repo public and green (221/221), demo video published as a GitHub
-  release asset (professional narrated cut, ~2:10).
+  deploy), repo public and green, 304/304 at `c315840`. Main now carries the
+  full UI redesign wave (PRs #8-#15: black theme, simulation controls,
+  holdings and charts, signals panel, plain-language result sentences) on
+  top of the accessibility pass (PRs #2-#7).
+- Demo video: professional narrated cut (~2:10) published as a GitHub
+  release asset under a stable asset name; re-captured for the
+  accessibility-UI pass. The published cut predates the redesign wave
+  (see Open items). docs/VIDEO.md records the pipeline, gates and backlog;
+  `scripts/build-video.sh` re-renders in one command.
 - Deploy: zero-build `deno bundle` pipeline (`scripts/build-edge.ts`) served
-  by Vercel's Node runtime with a Node (req,res) adapter; single ~247 kB
-  `api/index.mjs` artifact. Design pass shipped (156px fuse light, 1080p fit).
-- Docs current: docs/VIDEO.md records the video pipeline, verification gates
-  and improvement backlog (`scripts/build-video.sh` re-renders in one
-  command); docs/LIVE-LANE.md maps the live-lane twins and sponsor adapters
-  for the second developer.
-- Finalist demos 17:00 ET: live script in docs/SUBMISSION.md §5 against the
-  hosted deploy; recorded cut is the fallback. Live-lane market adapter needs
-  re-pointing first (public CSV routes now proof-of-work walled).
+  by Vercel's Node runtime (~283 kB `api/index.mjs`). Production serves the
+  accessibility-UI build; the redesign wave is not deployed yet.
+- Finalist demo 17:00 ET: live script docs/SUBMISSION.md §5 against the
+  hosted deploy, recorded cut as fallback.
+
 
 ## Open items
 
-- Operator sign-off, one consolidated approval:
-  1. the original three decisions: sub-$1,000 auto-execute zone, synthetic
-     tickers only (MEGA/STU/ANCH), cut-list ordering (twins-first core)
-  2. the problem-space amendments: L1 freshness gate (72h), full-text
-     materiality, single-publisher evidence always routes to a human
-  3. the §13 service-layer decisions: demo runs never write to Mongo (C3),
-     mixed lanes boot-fail (C8), a dead audit venue means zero `run.finished`
-     (C5), a dependency fault during revalidation is `FUSE_FAULT` not stale
-     policy (C10)
-- After approval: merge the three foundation worktrees, migrate the 17
-  scenario files to the §13 runtime schema (snippets arrays, quote time
-  series, steps, turn-keyed scripts), then build the twins, lab runner and
-  guardian against §13.
+- Redeploy production from main so the hosted demo serves the UI redesign
+  wave (deno run -A scripts/build-edge.ts, then vercel deploy --prod);
+  afterwards optionally redo the demo video from the new screenshots
+  (capture flow and gates in docs/VIDEO.md, ~15 min).
+- Live-lane market adapter needs re-pointing before live quotes: Stooq
+  public CSV routes are now behind a browser proof-of-work wall
+  (docs/LIVE-LANE.md).
+- Post-hackathon housekeeping: delete the squash-merged remote branches
+  (all verified content-identical to main).
 
 ## Pointers
 
